@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.location.LocationManager;
 import android.os.Build;
@@ -50,13 +51,14 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         List<String> order = readOrder(prefs.getString(ORDER, ""));
         int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 36)));
+        int tertiaryColor = getDynamicTertiaryColor(context);
         for (int index = 0; index < order.size(); index++) {
             String key = order.get(index);
             boolean enabled = isEnabled(context, key);
             RemoteViews item = new RemoteViews(context.getPackageName(), R.layout.widget_toggle_item);
             item.setImageViewResource(R.id.toggle_icon, iconFor(key));
             item.setInt(R.id.toggle_icon, "setBackgroundColor", Color.TRANSPARENT);
-            item.setInt(R.id.toggle_icon, "setColorFilter", enabled ? Color.rgb(76, 175, 80) : Color.rgb(225, 225, 225));
+            item.setInt(R.id.toggle_icon, "setColorFilter", enabled ? tertiaryColor : Color.rgb(225, 225, 225));
             item.setInt(R.id.toggle_icon, "setMaxHeight", size);
             item.setInt(R.id.toggle_icon, "setMaxWidth", size);
             item.setContentDescription(R.id.toggle_icon, labelFor(key) + (enabled ? " on" : " off"));
@@ -67,6 +69,19 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             row.addView(R.id.widget_controls, item);
         }
         manager.updateAppWidget(widgetId, row);
+    }
+
+    private static int getDynamicTertiaryColor(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Resources resources = context.getResources();
+            int colorId = resources.getIdentifier("system_accent3_600", "color", "android");
+            if (colorId != 0) {
+                try {
+                    return resources.getColor(colorId, context.getTheme());
+                } catch (Resources.NotFoundException ignored) { }
+            }
+        }
+        return Color.rgb(76, 175, 80);
     }
 
     private static List<String> readOrder(String saved) {
