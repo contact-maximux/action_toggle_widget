@@ -20,7 +20,6 @@ public class ControlActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        // This activity is only an invisible click handler; avoid a launch/finish animation flash.
         overridePendingTransition(0, 0);
         control = getIntent().getStringExtra(EXTRA_CONTROL);
         if (control == null) { finishWithoutAnimation(); return; }
@@ -81,13 +80,12 @@ public class ControlActivity extends Activity {
     private void openBluetoothSettings() {
         Intent bluetooth = new Intent(this, BluetoothSettingsActivity.class);
         bluetooth.putExtra(BluetoothSettingsActivity.EXTRA_INITIAL_PAGE,
-                BluetoothSettingsActivity.PAGE_CONNECTION_PREFERENCES);
+                BluetoothSettingsActivity.PAGE_BLUETOOTH);
         startActivity(bluetooth);
         finishWithoutAnimation();
     }
 
     private void openMobileDataControls() {
-        // isDataEnabled() requires this runtime permission on supported Android versions.
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, REQUEST_PHONE_STATE);
             return;
@@ -116,7 +114,6 @@ public class ControlActivity extends Activity {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) toggleFlashlight();
             else refreshAndFinish();
         } else if (requestCode == REQUEST_PHONE_STATE) {
-            // Open the connectivity panel either way; without permission the widget can only show unknown/off.
             openConnectivityPanel();
         }
     }
