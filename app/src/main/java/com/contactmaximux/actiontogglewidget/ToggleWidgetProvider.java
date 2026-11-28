@@ -3,18 +3,18 @@ package com.notepad.actiontoggle;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.location.LocationManager;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.telephony.TelephonyManager;
-import android.content.pm.PackageManager;
 import android.Manifest;
+import android.content.pm.PackageManager;
 import android.widget.RemoteViews;
 
 import java.util.ArrayList;
@@ -49,22 +49,21 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         row.removeAllViews(R.id.widget_controls);
         android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         List<String> order = readOrder(prefs.getString(ORDER, ""));
-        int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 40)));
+        int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 36)));
         for (int index = 0; index < order.size(); index++) {
             String key = order.get(index);
             boolean enabled = isEnabled(context, key);
             RemoteViews item = new RemoteViews(context.getPackageName(), R.layout.widget_toggle_item);
             item.setImageViewResource(R.id.toggle_icon, iconFor(key));
-            item.setInt(R.id.toggle_tile, "setBackgroundResource",
-                    enabled ? R.drawable.qs_tile_active : R.drawable.qs_tile_inactive);
-            item.setInt(R.id.toggle_icon, "setColorFilter", Color.WHITE);
+            item.setInt(R.id.toggle_icon, "setBackgroundColor", Color.TRANSPARENT);
+            item.setInt(R.id.toggle_icon, "setColorFilter", enabled ? Color.rgb(76, 175, 80) : Color.rgb(225, 225, 225));
             item.setInt(R.id.toggle_icon, "setMaxHeight", size);
             item.setInt(R.id.toggle_icon, "setMaxWidth", size);
             item.setContentDescription(R.id.toggle_icon, labelFor(key) + (enabled ? " on" : " off"));
             Intent click = new Intent(context, ControlActivity.class).putExtra(ControlActivity.EXTRA_CONTROL, key);
             PendingIntent pending = PendingIntent.getActivity(context, 100 + index, click,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            item.setOnClickPendingIntent(R.id.toggle_tile, pending);
+            item.setOnClickPendingIntent(R.id.toggle_icon, pending);
             row.addView(R.id.widget_controls, item);
         }
         manager.updateAppWidget(widgetId, row);
@@ -113,7 +112,6 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                 }
                 case "mobile_data": {
                     if (Build.VERSION.SDK_INT >= 26
-                            && Build.VERSION.SDK_INT >= 23
                             && context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
                         TelephonyManager telephony = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
                         return telephony != null && telephony.isDataEnabled();
