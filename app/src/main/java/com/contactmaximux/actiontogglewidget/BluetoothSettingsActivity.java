@@ -24,7 +24,7 @@ public class BluetoothSettingsActivity extends Activity {
     static final String EXTRA_INITIAL_PAGE = "initial_page";
     static final int PAGE_CONNECTED_DEVICES = 0;
     static final int PAGE_CONNECTION_PREFERENCES = 1;
-    private static final int PAGE_BLUETOOTH = 2;
+    static final int PAGE_BLUETOOTH = 2;
     private static final int REQUEST_BLUETOOTH_PERMISSION = 43;
     private int page = PAGE_CONNECTED_DEVICES;
     private LinearLayout content;
@@ -36,7 +36,8 @@ public class BluetoothSettingsActivity extends Activity {
             page = state.getInt("page", PAGE_CONNECTED_DEVICES);
         } else {
             int initialPage = getIntent().getIntExtra(EXTRA_INITIAL_PAGE, PAGE_CONNECTED_DEVICES);
-            page = initialPage == PAGE_CONNECTION_PREFERENCES ? PAGE_CONNECTION_PREFERENCES : PAGE_CONNECTED_DEVICES;
+            page = initialPage >= PAGE_CONNECTED_DEVICES && initialPage <= PAGE_BLUETOOTH
+                    ? initialPage : PAGE_CONNECTED_DEVICES;
         }
         renderPage();
     }
