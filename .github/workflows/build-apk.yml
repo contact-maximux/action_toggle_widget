@@ -27,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-            - name: Install Android SDK packages
+      - name: Install Android SDK packages
         shell: bash
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
