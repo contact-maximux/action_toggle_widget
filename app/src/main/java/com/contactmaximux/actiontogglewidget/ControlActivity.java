@@ -78,11 +78,9 @@ public class ControlActivity extends Activity {
     }
 
     private void openBluetoothSettings() {
-        Intent bluetooth = new Intent(this, BluetoothSettingsActivity.class);
-        bluetooth.putExtra(BluetoothSettingsActivity.EXTRA_INITIAL_PAGE,
-                BluetoothSettingsActivity.PAGE_BLUETOOTH);
-        startActivity(bluetooth);
-        finishWithoutAnimation();
+        // Open Android's default Bluetooth Settings landing page directly.
+        startActivityForResult(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS), REQUEST_SETTINGS);
+        overridePendingTransition(0, 0);
     }
 
     private void openMobileDataControls() {
