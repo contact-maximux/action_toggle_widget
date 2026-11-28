@@ -28,7 +28,7 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     static final String ORDER = "icon_order";
     static final String SIZE = "icon_size";
     static final String FLASH_STATE = "flash_state";
-    static final String[] IDS = {"brightness", "flashlight", "bluetooth", "mobile_data", "location"};
+    static final String[] IDS = {"bluetooth", "mobile_data", "location", "flashlight", "brightness"};
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         for (int id : ids) updateWidget(context, manager, id);
