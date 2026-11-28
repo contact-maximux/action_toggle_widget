@@ -14,12 +14,16 @@ import android.provider.Settings;
 public class ControlActivity extends Activity {
     static final String EXTRA_CONTROL = "control";
     private static final int REQUEST_CAMERA = 41;
+    private static final int REQUEST_PHONE_STATE = 44;
+    private static final int REQUEST_SETTINGS = 45;
     private String control;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // This activity is only an invisible click handler; avoid a launch/finish animation flash.
+        overridePendingTransition(0, 0);
         control = getIntent().getStringExtra(EXTRA_CONTROL);
-        if (control == null) { finish(); return; }
+        if (control == null) { finishWithoutAnimation(); return; }
         runControl();
     }
 
@@ -30,7 +34,7 @@ public class ControlActivity extends Activity {
             case "bluetooth": openBluetoothSettings(); break;
             case "mobile_data": openMobileDataControls(); break;
             case "location": openLocationControls(); break;
-            default: finish();
+            default: finishWithoutAnimation();
         }
     }
 
@@ -38,8 +42,8 @@ public class ControlActivity extends Activity {
         if (!Settings.System.canWrite(this)) {
             Intent permission = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
                     Uri.parse("package:" + getPackageName()));
-            startActivity(permission);
-            finish();
+            startActivityForResult(permission, REQUEST_SETTINGS);
+            overridePendingTransition(0, 0);
             return;
         }
         try {
@@ -75,29 +79,58 @@ public class ControlActivity extends Activity {
     }
 
     private void openBluetoothSettings() {
-        startActivity(new Intent(this, BluetoothSettingsActivity.class));
-        finish();
+        startActivityForResult(new Intent(this, BluetoothSettingsActivity.class), REQUEST_SETTINGS);
     }
 
     private void openMobileDataControls() {
-        if (Build.VERSION.SDK_INT >= 29) startActivity(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY"));
-        else startActivity(new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS));
-        finish();
+        // isDataEnabled() requires this runtime permission on supported Android versions.
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, REQUEST_PHONE_STATE);
+            return;
+        }
+        Intent panel;
+        if (Build.VERSION.SDK_INT >= 29) {
+            panel = new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY");
+        } else {
+            panel = new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS);
+        }
+        startActivityForResult(panel, REQUEST_SETTINGS);
     }
 
     private void openLocationControls() {
-        startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-        finish();
+        startActivityForResult(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), REQUEST_SETTINGS);
+    }
+
+    @Override public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SETTINGS) refreshAndFinish();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) runControl();
-        else refreshAndFinish();
+        if (requestCode == REQUEST_CAMERA) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) toggleFlashlight();
+            else refreshAndFinish();
+        } else if (requestCode == REQUEST_PHONE_STATE) {
+            // Open the connectivity panel either way; without permission the widget can only show unknown/off.
+            openConnectivityPanel();
+        }
+    }
+
+    private void openConnectivityPanel() {
+        Intent panel = Build.VERSION.SDK_INT >= 29
+                ? new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")
+                : new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS);
+        startActivityForResult(panel, REQUEST_SETTINGS);
     }
 
     private void refreshAndFinish() {
         ToggleWidgetProvider.updateAll(this);
+        finishWithoutAnimation();
+    }
+
+    private void finishWithoutAnimation() {
         finish();
+        overridePendingTransition(0, 0);
     }
 }

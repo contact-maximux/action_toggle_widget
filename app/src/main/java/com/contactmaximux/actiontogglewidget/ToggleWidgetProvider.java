@@ -13,6 +13,8 @@ import android.bluetooth.BluetoothManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.telephony.TelephonyManager;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import android.widget.RemoteViews;
 
 import java.util.ArrayList;
@@ -110,10 +112,13 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                     return location != null && location.isLocationEnabled();
                 }
                 case "mobile_data": {
-                    if (Build.VERSION.SDK_INT >= 26) {
+                    if (Build.VERSION.SDK_INT >= 26
+                            && Build.VERSION.SDK_INT >= 23
+                            && context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
                         TelephonyManager telephony = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
                         return telephony != null && telephony.isDataEnabled();
                     }
+                    return false;
                 }
             }
         } catch (Exception ignored) { }
