@@ -1,4 +1,4 @@
-package com.contactmaximux.actiontogglewidget;
+package com.notepad.actiontoggle;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -7,7 +7,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.PorterDuff;
 import android.location.LocationManager;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
@@ -21,7 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class ToggleWidgetProvider extends AppWidgetProvider {
-    static final String ACTION_UPDATE = "com.contactmaximux.actiontogglewidget.UPDATE";
+    static final String ACTION_UPDATE = "com.notepad.actiontoggle.UPDATE";
     static final String PREFS = "widget_preferences";
     static final String ORDER = "icon_order";
     static final String SIZE = "icon_size";
@@ -62,7 +61,7 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             PendingIntent pending = PendingIntent.getActivity(context, 100 + index, click,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             item.setOnClickPendingIntent(R.id.toggle_icon, pending);
-            row.add иView(R.id.widget_controls, item);
+            row.addView(R.id.widget_controls, item);
         }
         manager.updateAppWidget(widgetId, row);
     }

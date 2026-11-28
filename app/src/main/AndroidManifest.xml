@@ -21,7 +21,7 @@
         <receiver android:name=".ToggleWidgetProvider" android:exported="true" android:label="Action toggles">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.contactmaximux.actiontogglewidget.UPDATE" />
+                <action android:name="com.notepad.actiontoggle.UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>

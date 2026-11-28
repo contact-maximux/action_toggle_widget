@@ -1,8 +1,6 @@
-package com.contactmaximux.actiontogglewidget;
+package com.notepad.actiontoggle;
 
 import android.app.Activity;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.ViewGroup;
