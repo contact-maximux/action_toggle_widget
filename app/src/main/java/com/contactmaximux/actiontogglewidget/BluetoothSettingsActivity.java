@@ -11,7 +11,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,8 +21,9 @@ import android.widget.Toast;
 
 /** A small Settings-style navigation flow for Connected devices > Connection preferences > Bluetooth. */
 public class BluetoothSettingsActivity extends Activity {
-    private static final int PAGE_CONNECTED_DEVICES = 0;
-    private static final int PAGE_CONNECTION_PREFERENCES = 1;
+    static final String EXTRA_INITIAL_PAGE = "initial_page";
+    static final int PAGE_CONNECTED_DEVICES = 0;
+    static final int PAGE_CONNECTION_PREFERENCES = 1;
     private static final int PAGE_BLUETOOTH = 2;
     private static final int REQUEST_BLUETOOTH_PERMISSION = 43;
     private int page = PAGE_CONNECTED_DEVICES;
@@ -32,7 +32,12 @@ public class BluetoothSettingsActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (state != null) page = state.getInt("page", PAGE_CONNECTED_DEVICES);
+        if (state != null) {
+            page = state.getInt("page", PAGE_CONNECTED_DEVICES);
+        } else {
+            int initialPage = getIntent().getIntExtra(EXTRA_INITIAL_PAGE, PAGE_CONNECTED_DEVICES);
+            page = initialPage == PAGE_CONNECTION_PREFERENCES ? PAGE_CONNECTION_PREFERENCES : PAGE_CONNECTED_DEVICES;
+        }
         renderPage();
     }
 
@@ -141,7 +146,7 @@ public class BluetoothSettingsActivity extends Activity {
             bluetoothSwitch.setOnCheckedChangeListener(null);
             refreshBluetoothState();
             try {
-                startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
             } catch (Exception e) {
                 Toast.makeText(this, "Open Bluetooth from system settings to change it.", Toast.LENGTH_LONG).show();
             }
