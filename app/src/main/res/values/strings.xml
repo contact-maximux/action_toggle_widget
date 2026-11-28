@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Action Toggle Widget</string>
+    <string name="widget_description">A minimal row of quick action controls.</string>
+</resources>
