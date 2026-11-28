@@ -79,7 +79,7 @@ public class ControlActivity extends Activity {
 
     private void scheduleBrightnessRefresh(long delayMillis) {
         android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
-        handler.postDelayed(ToggleWidgetProvider::updateAll, delayMillis);
+        handler.postDelayed(() -> ToggleWidgetProvider.updateAll(this), delayMillis);
     }
 
     private void toggleFlashlight() {
