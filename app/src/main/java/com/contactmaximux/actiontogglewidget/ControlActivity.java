@@ -2,8 +2,6 @@ package com.notepad.actiontoggle;
 
 import android.Manifest;
 import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraCharacteristics;
@@ -16,7 +14,6 @@ import android.provider.Settings;
 public class ControlActivity extends Activity {
     static final String EXTRA_CONTROL = "control";
     private static final int REQUEST_CAMERA = 41;
-    private static final int REQUEST_BLUETOOTH = 42;
     private String control;
 
     @Override protected void onCreate(Bundle state) {
@@ -30,7 +27,7 @@ public class ControlActivity extends Activity {
         switch (control) {
             case "brightness": toggleBrightness(); break;
             case "flashlight": toggleFlashlight(); break;
-            case "bluetooth": toggleBluetooth(); break;
+            case "bluetooth": openBluetoothSettings(); break;
             case "mobile_data": openMobileDataControls(); break;
             case "location": openLocationControls(); break;
             default: finish();
@@ -77,24 +74,9 @@ public class ControlActivity extends Activity {
         refreshAndFinish();
     }
 
-    private void toggleBluetooth() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-            finish();
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQUEST_BLUETOOTH);
-            return;
-        }
-        try {
-            BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
-            BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
-            if (adapter != null) {
-                if (adapter.isEnabled()) adapter.disable(); else adapter.enable();
-            }
-        } catch (Exception ignored) { }
-        refreshAndFinish();
+    private void openBluetoothSettings() {
+        startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+        finish();
     }
 
     private void openMobileDataControls() {
