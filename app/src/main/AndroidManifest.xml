@@ -17,7 +17,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ControlActivity" android:exported="false" android:theme="@style/AppTheme" />
+        <activity android:name=".ControlActivity" android:exported="false" android:theme="@style/ControlActivityTheme" />
         <activity android:name=".BluetoothSettingsActivity" android:exported="false" android:theme="@style/AppTheme" />
         <receiver android:name=".ToggleWidgetProvider" android:exported="true" android:label="Action toggles">
             <intent-filter>
