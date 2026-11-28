@@ -60,24 +60,23 @@ public class ControlActivity extends Activity {
                     Settings.System.SCREEN_BRIGHTNESS_MODE,
                     next);
 
-            // Android or OEM settings providers may apply the value asynchronously.
-            // Refresh several times so the widget reliably matches the system state.
+            // Refresh repeatedly in case the Settings provider applies the mode asynchronously.
             if (wrote) {
-                scheduleBrightnessRefresh(50);
-                scheduleBrightnessRefresh(250);
-                scheduleBrightnessRefresh(700);
-                scheduleBrightnessRefresh(1200);
+                scheduleWidgetRefresh(50);
+                scheduleWidgetRefresh(250);
+                scheduleWidgetRefresh(700);
+                scheduleWidgetRefresh(1200);
             }
         } catch (SecurityException ignored) {
-            // The widget remains on the actual system state instead of assuming success.
+            // Refresh the widget from the actual system state rather than assuming success.
         } catch (RuntimeException ignored) {
-            // Ignore provider/runtime failures; the scheduled refresh verifies the actual state.
+            // Ignore provider/runtime failures.
         }
 
         refreshAndFinish();
     }
 
-    private void scheduleBrightnessRefresh(long delayMillis) {
+    private void scheduleWidgetRefresh(long delayMillis) {
         android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
         handler.postDelayed(() -> ToggleWidgetProvider.updateAll(this), delayMillis);
     }
@@ -138,6 +137,10 @@ public class ControlActivity extends Activity {
                 toggleBrightness();
             } else {
                 refreshAndFinish();
+                if ("mobile_data".equals(control)) {
+                    scheduleWidgetRefresh(300);
+                    scheduleWidgetRefresh(1000);
+                }
             }
         }
     }
