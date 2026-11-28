@@ -45,13 +45,41 @@ public class ControlActivity extends Activity {
             overridePendingTransition(0, 0);
             return;
         }
+
         try {
-            int mode = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE);
+            int mode = Settings.System.getInt(
+                    getContentResolver(),
+                    Settings.System.SCREEN_BRIGHTNESS_MODE);
+
             int next = mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-                    ? Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL : Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
-            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, next);
-        } catch (Exception ignored) { }
+                    ? Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+                    : Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
+
+            boolean wrote = Settings.System.putInt(
+                    getContentResolver(),
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    next);
+
+            // Android or OEM settings providers may apply the value asynchronously.
+            // Refresh several times so the widget reliably matches the system state.
+            if (wrote) {
+                scheduleBrightnessRefresh(50);
+                scheduleBrightnessRefresh(250);
+                scheduleBrightnessRefresh(700);
+                scheduleBrightnessRefresh(1200);
+            }
+        } catch (SecurityException ignored) {
+            // The widget remains on the actual system state instead of assuming success.
+        } catch (RuntimeException ignored) {
+            // Ignore provider/runtime failures; the scheduled refresh verifies the actual state.
+        }
+
         refreshAndFinish();
+    }
+
+    private void scheduleBrightnessRefresh(long delayMillis) {
+        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        handler.postDelayed(ToggleWidgetProvider::updateAll, delayMillis);
     }
 
     private void toggleFlashlight() {
@@ -78,9 +106,11 @@ public class ControlActivity extends Activity {
     }
 
     private void openBluetoothSettings() {
-        // Open Android's default Bluetooth Settings landing page directly.
-        startActivityForResult(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS), REQUEST_SETTINGS);
-        overridePendingTransition(0, 0);
+        Intent bluetooth = new Intent(this, BluetoothSettingsActivity.class);
+        bluetooth.putExtra(BluetoothSettingsActivity.EXTRA_INITIAL_PAGE,
+                BluetoothSettingsActivity.PAGE_BLUETOOTH);
+        startActivity(bluetooth);
+        finishWithoutAnimation();
     }
 
     private void openMobileDataControls() {
@@ -103,7 +133,13 @@ public class ControlActivity extends Activity {
 
     @Override public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_SETTINGS) refreshAndFinish();
+        if (requestCode == REQUEST_SETTINGS) {
+            if (Settings.System.canWrite(this) && "brightness".equals(control)) {
+                toggleBrightness();
+            } else {
+                refreshAndFinish();
+            }
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {

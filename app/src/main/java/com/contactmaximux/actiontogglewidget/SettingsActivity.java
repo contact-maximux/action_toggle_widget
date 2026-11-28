@@ -21,7 +21,7 @@ public class SettingsActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         android.content.SharedPreferences prefs = getSharedPreferences(ToggleWidgetProvider.PREFS, MODE_PRIVATE);
-        String saved = prefs.getString(ToggleWidgetProvider.ORDER, "brightness,flashlight,bluetooth,mobile_data,location");
+        String saved = prefs.getString(ToggleWidgetProvider.ORDER, "bluetooth,mobile_data,location,flashlight,brightness");
         order.addAll(Arrays.asList(saved.split(",")));
         for (String id : ToggleWidgetProvider.IDS) if (!order.contains(id)) order.add(id);
         iconSize = prefs.getInt(ToggleWidgetProvider.SIZE, 32);
