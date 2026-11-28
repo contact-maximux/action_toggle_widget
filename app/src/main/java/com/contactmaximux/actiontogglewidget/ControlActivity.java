@@ -75,7 +75,7 @@ public class ControlActivity extends Activity {
     }
 
     private void openBluetoothSettings() {
-        startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+        startActivity(new Intent(this, BluetoothSettingsActivity.class));
         finish();
     }
 
