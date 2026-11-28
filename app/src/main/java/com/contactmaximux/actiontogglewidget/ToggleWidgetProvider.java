@@ -47,20 +47,22 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         row.removeAllViews(R.id.widget_controls);
         android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         List<String> order = readOrder(prefs.getString(ORDER, ""));
-        int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 32)));
+        int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 40)));
         for (int index = 0; index < order.size(); index++) {
             String key = order.get(index);
+            boolean enabled = isEnabled(context, key);
             RemoteViews item = new RemoteViews(context.getPackageName(), R.layout.widget_toggle_item);
-            int icon = iconFor(key);
-            item.setImageViewResource(R.id.toggle_icon, icon);
-            item.setInt(R.id.toggle_icon, "setColorFilter", isEnabled(context, key) ? Color.rgb(76, 175, 80) : Color.rgb(225, 225, 225));
+            item.setImageViewResource(R.id.toggle_icon, iconFor(key));
+            item.setInt(R.id.toggle_tile, "setBackgroundResource",
+                    enabled ? R.drawable.qs_tile_active : R.drawable.qs_tile_inactive);
+            item.setInt(R.id.toggle_icon, "setColorFilter", Color.WHITE);
             item.setInt(R.id.toggle_icon, "setMaxHeight", size);
             item.setInt(R.id.toggle_icon, "setMaxWidth", size);
-            item.setContentDescription(R.id.toggle_icon, labelFor(key) + (isEnabled(context, key) ? " on" : " off"));
+            item.setContentDescription(R.id.toggle_icon, labelFor(key) + (enabled ? " on" : " off"));
             Intent click = new Intent(context, ControlActivity.class).putExtra(ControlActivity.EXTRA_CONTROL, key);
             PendingIntent pending = PendingIntent.getActivity(context, 100 + index, click,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            item.setOnClickPendingIntent(R.id.toggle_icon, pending);
+            item.setOnClickPendingIntent(R.id.toggle_tile, pending);
             row.addView(R.id.widget_controls, item);
         }
         manager.updateAppWidget(widgetId, row);
