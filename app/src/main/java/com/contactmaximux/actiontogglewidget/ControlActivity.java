@@ -45,40 +45,17 @@ public class ControlActivity extends Activity {
             overridePendingTransition(0, 0);
             return;
         }
-
         try {
             int mode = Settings.System.getInt(
                     getContentResolver(),
-                    Settings.System.SCREEN_BRIGHTNESS_MODE);
-
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             int next = mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
                     ? Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
                     : Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
-
-            boolean wrote = Settings.System.putInt(
-                    getContentResolver(),
-                    Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    next);
-
-            // Refresh repeatedly in case the Settings provider applies the mode asynchronously.
-            if (wrote) {
-                scheduleWidgetRefresh(50);
-                scheduleWidgetRefresh(250);
-                scheduleWidgetRefresh(700);
-                scheduleWidgetRefresh(1200);
-            }
-        } catch (SecurityException ignored) {
-            // Refresh the widget from the actual system state rather than assuming success.
-        } catch (RuntimeException ignored) {
-            // Ignore provider/runtime failures.
-        }
-
+            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, next);
+        } catch (Exception ignored) { }
         refreshAndFinish();
-    }
-
-    private void scheduleWidgetRefresh(long delayMillis) {
-        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
-        handler.postDelayed(() -> ToggleWidgetProvider.updateAll(this), delayMillis);
     }
 
     private void toggleFlashlight() {
@@ -105,11 +82,9 @@ public class ControlActivity extends Activity {
     }
 
     private void openBluetoothSettings() {
-        Intent bluetooth = new Intent(this, BluetoothSettingsActivity.class);
-        bluetooth.putExtra(BluetoothSettingsActivity.EXTRA_INITIAL_PAGE,
-                BluetoothSettingsActivity.PAGE_BLUETOOTH);
-        startActivity(bluetooth);
-        finishWithoutAnimation();
+        // Open Android's default Bluetooth Settings landing page directly.
+        startActivityForResult(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS), REQUEST_SETTINGS);
+        overridePendingTransition(0, 0);
     }
 
     private void openMobileDataControls() {
@@ -132,17 +107,7 @@ public class ControlActivity extends Activity {
 
     @Override public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_SETTINGS) {
-            if (Settings.System.canWrite(this) && "brightness".equals(control)) {
-                toggleBrightness();
-            } else {
-                refreshAndFinish();
-                if ("mobile_data".equals(control)) {
-                    scheduleWidgetRefresh(300);
-                    scheduleWidgetRefresh(1000);
-                }
-            }
-        }
+        if (requestCode == REQUEST_SETTINGS) refreshAndFinish();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
