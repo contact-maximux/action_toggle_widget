@@ -9,6 +9,8 @@ import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 
 public class ControlActivity extends Activity {
@@ -23,7 +25,20 @@ public class ControlActivity extends Activity {
         overridePendingTransition(0, 0);
         control = getIntent().getStringExtra(EXTRA_CONTROL);
         if (control == null) { finishWithoutAnimation(); return; }
+        vibrateOnPress();
         runControl();
+    }
+
+    private void vibrateOnPress() {
+        Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(
+                    25, VibrationEffect.DEFAULT_AMPLITUDE));
+        } else {
+            vibrator.vibrate(25);
+        }
     }
 
     private void runControl() {
