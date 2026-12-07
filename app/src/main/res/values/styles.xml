@@ -6,4 +6,19 @@
         <item name="android:statusBarColor">#FAFAFA</item>
         <item name="android:navigationBarColor">#FAFAFA</item>
     </style>
+
+    <!-- Transparent click handler avoids briefly drawing an opaque app screen over the launcher. -->
+    <style name="ControlActivityTheme" parent="android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@style/ControlWindowAnimation</item>
+    </style>
+
+    <style name="ControlWindowAnimation">
+        <item name="android:activityOpenEnterAnimation">@anim/no_animation</item>
+        <item name="android:activityOpenExitAnimation">@anim/no_animation</item>
+        <item name="android:activityCloseEnterAnimation">@anim/no_animation</item>
+        <item name="android:activityCloseExitAnimation">@anim/no_animation</item>
+    </style>
 </resources>

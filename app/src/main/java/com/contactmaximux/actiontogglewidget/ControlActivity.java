@@ -2,8 +2,6 @@ package com.notepad.actiontoggle;
 
 import android.Manifest;
 import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraCharacteristics;
@@ -11,29 +9,46 @@ import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 
 public class ControlActivity extends Activity {
     static final String EXTRA_CONTROL = "control";
     private static final int REQUEST_CAMERA = 41;
-    private static final int REQUEST_BLUETOOTH = 42;
+    private static final int REQUEST_PHONE_STATE = 44;
+    private static final int REQUEST_SETTINGS = 45;
     private String control;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        overridePendingTransition(0, 0);
         control = getIntent().getStringExtra(EXTRA_CONTROL);
-        if (control == null) { finish(); return; }
+        if (control == null) { finishWithoutAnimation(); return; }
+        vibrateOnPress();
         runControl();
+    }
+
+    private void vibrateOnPress() {
+        Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(
+                    25, VibrationEffect.DEFAULT_AMPLITUDE));
+        } else {
+            vibrator.vibrate(25);
+        }
     }
 
     private void runControl() {
         switch (control) {
             case "brightness": toggleBrightness(); break;
             case "flashlight": toggleFlashlight(); break;
-            case "bluetooth": toggleBluetooth(); break;
+            case "bluetooth": openBluetoothSettings(); break;
             case "mobile_data": openMobileDataControls(); break;
             case "location": openLocationControls(); break;
-            default: finish();
+            default: finishWithoutAnimation();
         }
     }
 
@@ -41,14 +56,18 @@ public class ControlActivity extends Activity {
         if (!Settings.System.canWrite(this)) {
             Intent permission = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
                     Uri.parse("package:" + getPackageName()));
-            startActivity(permission);
-            finish();
+            startActivityForResult(permission, REQUEST_SETTINGS);
+            overridePendingTransition(0, 0);
             return;
         }
         try {
-            int mode = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE);
+            int mode = Settings.System.getInt(
+                    getContentResolver(),
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             int next = mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-                    ? Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL : Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
+                    ? Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+                    : Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
             Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, next);
         } catch (Exception ignored) { }
         refreshAndFinish();
@@ -77,45 +96,59 @@ public class ControlActivity extends Activity {
         refreshAndFinish();
     }
 
-    private void toggleBluetooth() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-            finish();
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQUEST_BLUETOOTH);
-            return;
-        }
-        try {
-            BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
-            BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
-            if (adapter != null) {
-                if (adapter.isEnabled()) adapter.disable(); else adapter.enable();
-            }
-        } catch (Exception ignored) { }
-        refreshAndFinish();
+    private void openBluetoothSettings() {
+        // Open Android's default Bluetooth Settings landing page directly.
+        startActivityForResult(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS), REQUEST_SETTINGS);
+        overridePendingTransition(0, 0);
     }
 
     private void openMobileDataControls() {
-        if (Build.VERSION.SDK_INT >= 29) startActivity(new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY"));
-        else startActivity(new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS));
-        finish();
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, REQUEST_PHONE_STATE);
+            return;
+        }
+        Intent panel;
+        if (Build.VERSION.SDK_INT >= 29) {
+            panel = new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY");
+        } else {
+            panel = new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS);
+        }
+        startActivityForResult(panel, REQUEST_SETTINGS);
     }
 
     private void openLocationControls() {
-        startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-        finish();
+        startActivityForResult(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), REQUEST_SETTINGS);
+    }
+
+    @Override public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SETTINGS) refreshAndFinish();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) runControl();
-        else refreshAndFinish();
+        if (requestCode == REQUEST_CAMERA) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) toggleFlashlight();
+            else refreshAndFinish();
+        } else if (requestCode == REQUEST_PHONE_STATE) {
+            openConnectivityPanel();
+        }
+    }
+
+    private void openConnectivityPanel() {
+        Intent panel = Build.VERSION.SDK_INT >= 29
+                ? new Intent("android.settings.panel.action.INTERNET_CONNECTIVITY")
+                : new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS);
+        startActivityForResult(panel, REQUEST_SETTINGS);
     }
 
     private void refreshAndFinish() {
         ToggleWidgetProvider.updateAll(this);
+        finishWithoutAnimation();
+    }
+
+    private void finishWithoutAnimation() {
         finish();
+        overridePendingTransition(0, 0);
     }
 }
