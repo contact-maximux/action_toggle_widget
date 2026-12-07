@@ -120,7 +120,7 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
 
             enabled
                 ? getSecondaryColor(context)
-                : Color.rgb(225, 225, 225)
+                : Color.rgb(225, 225, 225);
 
             item.setInt(
                     R.id.toggle_icon,
