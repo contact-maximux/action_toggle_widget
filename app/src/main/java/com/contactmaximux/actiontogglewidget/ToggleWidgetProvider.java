@@ -14,13 +14,13 @@ import android.bluetooth.BluetoothManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.telephony.TelephonyManager;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -172,6 +172,24 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                 context.getPackageName(),
                 R.layout.widget_calendar);
 
+        // Get Material 3 tertiary color from app theme.
+        TypedValue typedValue = new TypedValue();
+
+        int tertiaryColor = Color.rgb(103, 80, 164);
+
+        if (context.getTheme().resolveAttribute(
+                com.google.android.material.R.attr.colorTertiary,
+                typedValue,
+                true)) {
+
+            if (typedValue.resourceId != 0) {
+                tertiaryColor = context.getResources().getColor(
+                        typedValue.resourceId);
+            } else {
+                tertiaryColor = typedValue.data;
+            }
+        }
+
         Calendar start = Calendar.getInstance();
 
         // Move to Monday of the current week.
@@ -194,13 +212,11 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             Calendar date = (Calendar) start.clone();
             date.add(Calendar.DAY_OF_MONTH, i);
 
-            Date dateValue = date.getTime();
-
             RemoteViews dayView = new RemoteViews(
                     context.getPackageName(),
                     R.layout.widget_calendar_days);
 
-            String weekday = weekdayFormat.format(dateValue)
+            String weekday = weekdayFormat.format(date.getTime())
                     .toUpperCase(Locale.getDefault());
 
             dayView.setTextViewText(
@@ -210,28 +226,23 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                     R.id.calendar_date,
                     String.valueOf(date.get(Calendar.DAY_OF_MONTH)));
 
+            // All weekday and date text is white.
+            dayView.setTextColor(
+                    R.id.calendar_weekday, Color.WHITE);
+
+            dayView.setTextColor(
+                    R.id.calendar_date, Color.WHITE);
+
             boolean isToday =
                     date.get(Calendar.YEAR) == today.get(Calendar.YEAR)
                     && date.get(Calendar.DAY_OF_YEAR)
                     == today.get(Calendar.DAY_OF_YEAR);
 
-            if (isToday) {
-                dayView.setTextColor(
-                        R.id.calendar_date, Color.WHITE);
-
-                dayView.setInt(
-                        R.id.calendar_date,
-                        "setBackgroundColor",
-                        Color.rgb(65, 65, 65));
-
-                dayView.setTextViewText(
-                        R.id.calendar_weekday,
-                        weekday);
-            } else {
-                dayView.setTextColor(
-                        R.id.calendar_date,
-                        Color.rgb(190, 190, 190));
-            }
+            // Today's date gets Material 3 tertiary background.
+            dayView.setInt(
+                    R.id.calendar_date,
+                    "setBackgroundColor",
+                    isToday ? tertiaryColor : Color.TRANSPARENT);
 
             int row = i < 7
                     ? R.id.calendar_row_one
