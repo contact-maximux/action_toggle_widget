@@ -198,7 +198,7 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
 
             RemoteViews dayView = new RemoteViews(
                     context.getPackageName(),
-                    R.layout.widget_calendar_day);
+                    R.layout.widget_calendar_days);
 
             String weekday = weekdayFormat.format(dateValue)
                     .toUpperCase(Locale.getDefault());
