@@ -1,3 +1,4 @@
+
 package com.notepad.actiontoggle;
 
 import android.app.PendingIntent;
@@ -15,61 +16,252 @@ import android.provider.Settings;
 import android.telephony.TelephonyManager;
 import android.widget.RemoteViews;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class ToggleWidgetProvider extends AppWidgetProvider {
-    static final String ACTION_UPDATE = "com.notepad.actiontoggle.UPDATE";
+
+    static final String ACTION_UPDATE =
+            "com.notepad.actiontoggle.UPDATE";
+
     static final String PREFS = "widget_preferences";
     static final String ORDER = "icon_order";
     static final String SIZE = "icon_size";
     static final String FLASH_STATE = "flash_state";
-    static final String[] IDS = {"brightness", "flashlight", "bluetooth", "mobile_data", "location"};
 
-    @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        for (int id : ids) updateWidget(context, manager, id);
+    static final String CALENDAR_POSITION = "calendar_position";
+
+    static final String[] IDS = {
+            "brightness", "flashlight", "bluetooth",
+            "mobile_data", "location"
+    };
+
+    @Override
+    public void onUpdate(Context context,
+                         AppWidgetManager manager,
+                         int[] ids) {
+
+        for (int id : ids) {
+            updateWidget(context, manager, id);
+        }
     }
 
-    @Override public void onReceive(Context context, Intent intent) {
+    @Override
+    public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (ACTION_UPDATE.equals(intent.getAction())) updateAll(context);
+
+        if (ACTION_UPDATE.equals(intent.getAction())
+                || Intent.ACTION_DATE_CHANGED.equals(intent.getAction())
+                || Intent.ACTION_TIME_CHANGED.equals(intent.getAction())
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
+
+            updateAll(context);
+        }
     }
 
     static void updateAll(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, ToggleWidgetProvider.class));
-        for (int id : ids) updateWidget(context, manager, id);
+
+        AppWidgetManager manager =
+                AppWidgetManager.getInstance(context);
+
+        int[] ids = manager.getAppWidgetIds(
+                new ComponentName(context, ToggleWidgetProvider.class));
+
+        for (int id : ids) {
+            updateWidget(context, manager, id);
+        }
     }
 
-    static void updateWidget(Context context, AppWidgetManager manager, int widgetId) {
-        RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget);
-        row.removeAllViews(R.id.widget_controls);
-        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        List<String> order = readOrder(prefs.getString(ORDER, ""));
-        int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 32)));
-        for (int index = 0; index < order.size(); index++) {
-            String key = order.get(index);
-            RemoteViews item = new RemoteViews(context.getPackageName(), R.layout.widget_toggle_item);
-            int icon = iconFor(key);
-            item.setImageViewResource(R.id.toggle_icon, icon);
-            item.setInt(R.id.toggle_icon, "setColorFilter", isEnabled(context, key) ? Color.rgb(76, 175, 80) : Color.rgb(225, 225, 225));
-            item.setInt(R.id.toggle_icon, "setMaxHeight", size);
-            item.setInt(R.id.toggle_icon, "setMaxWidth", size);
-            item.setContentDescription(R.id.toggle_icon, labelFor(key) + (isEnabled(context, key) ? " on" : " off"));
-            Intent click = new Intent(context, ControlActivity.class).putExtra(ControlActivity.EXTRA_CONTROL, key);
-            PendingIntent pending = PendingIntent.getActivity(context, 100 + index, click,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            item.setOnClickPendingIntent(R.id.toggle_icon, pending);
-            row.addView(R.id.widget_controls, item);
+    static void updateWidget(Context context,
+                             AppWidgetManager manager,
+                             int widgetId) {
+
+        RemoteViews root =
+                new RemoteViews(context.getPackageName(), R.layout.widget);
+
+        android.content.SharedPreferences prefs =
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+
+        // Remove previous calendar and toggle contents.
+        root.removeAllViews(R.id.widget_calendar_top);
+        root.removeAllViews(R.id.widget_calendar_bottom);
+        root.removeAllViews(R.id.widget_controls);
+
+        // Generate calendar.
+        RemoteViews calendar = buildCalendar(context);
+
+        String position = prefs.getString(
+                CALENDAR_POSITION, "above");
+
+        if ("below".equals(position)) {
+            root.addView(R.id.widget_calendar_bottom, calendar);
+        } else {
+            root.addView(R.id.widget_calendar_top, calendar);
         }
-        manager.updateAppWidget(widgetId, row);
+
+        // Existing toggle controls.
+        List<String> order =
+                readOrder(prefs.getString(ORDER, ""));
+
+        int size = Math.max(20,
+                Math.min(48, prefs.getInt(SIZE, 32)));
+
+        for (int index = 0; index < order.size(); index++) {
+
+            String key = order.get(index);
+
+            RemoteViews item = new RemoteViews(
+                    context.getPackageName(),
+                    R.layout.widget_toggle_item);
+
+            item.setImageViewResource(
+                    R.id.toggle_icon, iconFor(key));
+
+            boolean enabled = isEnabled(context, key);
+
+            item.setInt(
+                    R.id.toggle_icon,
+                    "setColorFilter",
+                    enabled
+                            ? Color.rgb(76, 175, 80)
+                            : Color.rgb(225, 225, 225));
+
+            item.setInt(
+                    R.id.toggle_icon,
+                    "setMaxHeight", size);
+
+            item.setInt(
+                    R.id.toggle_icon,
+                    "setMaxWidth", size);
+
+            item.setContentDescription(
+                    R.id.toggle_icon,
+                    labelFor(key) + (enabled ? " on" : " off"));
+
+            Intent click = new Intent(
+                    context, ControlActivity.class);
+
+            click.putExtra(
+                    ControlActivity.EXTRA_CONTROL, key);
+
+            PendingIntent pending = PendingIntent.getActivity(
+                    context,
+                    100 + index,
+                    click,
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                            | PendingIntent.FLAG_IMMUTABLE);
+
+            item.setOnClickPendingIntent(
+                    R.id.toggle_icon, pending);
+
+            root.addView(R.id.widget_controls, item);
+        }
+
+        manager.updateAppWidget(widgetId, root);
+    }
+
+    // Creates two rows of seven dates, starting Monday.
+    private static RemoteViews buildCalendar(Context context) {
+
+        RemoteViews calendar = new RemoteViews(
+                context.getPackageName(),
+                R.layout.widget_calendar);
+
+        Calendar start = Calendar.getInstance();
+
+        // Move to Monday of the current week.
+        int day = start.get(Calendar.DAY_OF_WEEK);
+        int difference = (day + 5) % 7;
+
+        start.add(Calendar.DAY_OF_MONTH, -difference);
+        start.set(Calendar.HOUR_OF_DAY, 0);
+        start.set(Calendar.MINUTE, 0);
+        start.set(Calendar.SECOND, 0);
+        start.set(Calendar.MILLISECOND, 0);
+
+        Calendar today = Calendar.getInstance();
+
+        SimpleDateFormat weekdayFormat =
+                new SimpleDateFormat("EEE", Locale.getDefault());
+
+        for (int i = 0; i < 14; i++) {
+
+            Calendar date = (Calendar) start.clone();
+            date.add(Calendar.DAY_OF_MONTH, i);
+
+            Date dateValue = date.getTime();
+
+            RemoteViews dayView = new RemoteViews(
+                    context.getPackageName(),
+                    R.layout.widget_calendar_day);
+
+            String weekday = weekdayFormat.format(dateValue)
+                    .toUpperCase(Locale.getDefault());
+
+            dayView.setTextViewText(
+                    R.id.calendar_weekday, weekday);
+
+            dayView.setTextViewText(
+                    R.id.calendar_date,
+                    String.valueOf(date.get(Calendar.DAY_OF_MONTH)));
+
+            boolean isToday =
+                    date.get(Calendar.YEAR) == today.get(Calendar.YEAR)
+                    && date.get(Calendar.DAY_OF_YEAR)
+                    == today.get(Calendar.DAY_OF_YEAR);
+
+            if (isToday) {
+                dayView.setTextColor(
+                        R.id.calendar_date, Color.WHITE);
+
+                dayView.setInt(
+                        R.id.calendar_date,
+                        "setBackgroundColor",
+                        Color.rgb(65, 65, 65));
+
+                dayView.setTextViewText(
+                        R.id.calendar_weekday,
+                        weekday);
+            } else {
+                dayView.setTextColor(
+                        R.id.calendar_date,
+                        Color.rgb(190, 190, 190));
+            }
+
+            int row = i < 7
+                    ? R.id.calendar_row_one
+                    : R.id.calendar_row_two;
+
+            calendar.addView(row, dayView);
+        }
+
+        return calendar;
     }
 
     private static List<String> readOrder(String saved) {
+
         List<String> result = new ArrayList<>();
-        if (!saved.isEmpty()) for (String id : saved.split(",")) if (Arrays.asList(IDS).contains(id) && !result.contains(id)) result.add(id);
-        for (String id : IDS) if (!result.contains(id)) result.add(id);
+
+        if (!saved.isEmpty()) {
+            for (String id : saved.split(",")) {
+                if (Arrays.asList(IDS).contains(id)
+                        && !result.contains(id)) {
+                    result.add(id);
+                }
+            }
+        }
+
+        for (String id : IDS) {
+            if (!result.contains(id)) {
+                result.add(id);
+            }
+        }
+
         return result;
     }
 
@@ -94,27 +286,53 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     }
 
     static boolean isEnabled(Context context, String id) {
+
         try {
             switch (id) {
-                case "brightness": return Settings.System.getInt(context.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
-                case "flashlight": return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(FLASH_STATE, false);
+
+                case "brightness":
+                    return Settings.System.getInt(
+                            context.getContentResolver(),
+                            Settings.System.SCREEN_BRIGHTNESS_MODE)
+                            == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
+
+                case "flashlight":
+                    return context.getSharedPreferences(
+                            PREFS, Context.MODE_PRIVATE)
+                            .getBoolean(FLASH_STATE, false);
+
                 case "bluetooth": {
-                    BluetoothManager manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
-                    BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+                    BluetoothManager manager =
+                            (BluetoothManager) context.getSystemService(
+                                    Context.BLUETOOTH_SERVICE);
+
+                    BluetoothAdapter adapter =
+                            manager == null ? null : manager.getAdapter();
+
                     return adapter != null && adapter.isEnabled();
                 }
+
                 case "location": {
-                    LocationManager location = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+                    LocationManager location =
+                            (LocationManager) context.getSystemService(
+                                    Context.LOCATION_SERVICE);
+
                     return location != null && location.isLocationEnabled();
                 }
+
                 case "mobile_data": {
                     if (Build.VERSION.SDK_INT >= 26) {
-                        TelephonyManager telephony = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
-                        return telephony != null && telephony.isDataEnabled();
+                        TelephonyManager telephony =
+                                (TelephonyManager) context.getSystemService(
+                                        Context.TELEPHONY_SERVICE);
+
+                        return telephony != null
+                                && telephony.isDataEnabled();
                     }
                 }
             }
         } catch (Exception ignored) { }
+
         return false;
     }
 }
