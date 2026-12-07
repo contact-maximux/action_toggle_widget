@@ -120,13 +120,13 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
 
             boolean enabled = isEnabled(context, key);
 
-            item.setInt(
-                    R.id.toggle_icon,
-                    "setColorFilter",
-                    enabled
+                item.setInt(
+                R.id.toggle_icon,
+                "setColorFilter",
+                enabled
                         ? getSecondaryColor(context)
                         : Color.rgb(225, 225, 225)
-
+        );
             item.setInt(
                     R.id.toggle_icon,
                     "setMaxHeight", size);
