@@ -33,7 +33,6 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     static final String ORDER = "icon_order";
     static final String SIZE = "icon_size";
     static final String FLASH_STATE = "flash_state";
-
     static final String CALENDAR_POSITION = "calendar_position";
 
     static final String[] IDS = {
@@ -87,12 +86,10 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         android.content.SharedPreferences prefs =
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
 
-        // Remove previous calendar and toggle contents.
         root.removeAllViews(R.id.widget_calendar_top);
         root.removeAllViews(R.id.widget_calendar_bottom);
         root.removeAllViews(R.id.widget_controls);
 
-        // Generate calendar.
         RemoteViews calendar = buildCalendar(context);
 
         String position = prefs.getString(
@@ -104,7 +101,6 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             root.addView(R.id.widget_calendar_top, calendar);
         }
 
-        // Existing toggle controls.
         List<String> order =
                 readOrder(prefs.getString(ORDER, ""));
 
@@ -165,6 +161,40 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         manager.updateAppWidget(widgetId, root);
     }
 
+    // Read colorTertiary from the app theme without
+    // importing the Material Components library.
+    private static int getTertiaryColor(Context context) {
+
+        int fallbackColor = Color.rgb(103, 80, 164);
+
+        int attrId = context.getResources().getIdentifier(
+                "colorTertiary",
+                "attr",
+                context.getPackageName());
+
+        if (attrId == 0) {
+            return fallbackColor;
+        }
+
+        TypedValue value = new TypedValue();
+
+        if (!context.getTheme().resolveAttribute(
+                attrId, value, true)) {
+            return fallbackColor;
+        }
+
+        if (value.resourceId != 0) {
+            if (Build.VERSION.SDK_INT >= 23) {
+                return context.getColor(value.resourceId);
+            } else {
+                return context.getResources().getColor(
+                        value.resourceId);
+            }
+        }
+
+        return value.data;
+    }
+
     // Creates two rows of seven dates, starting Monday.
     private static RemoteViews buildCalendar(Context context) {
 
@@ -172,27 +202,10 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                 context.getPackageName(),
                 R.layout.widget_calendar);
 
-        // Get Material 3 tertiary color from app theme.
-        TypedValue typedValue = new TypedValue();
-
-        int tertiaryColor = Color.rgb(103, 80, 164);
-
-        if (context.getTheme().resolveAttribute(
-                com.google.android.material.R.attr.colorTertiary,
-                typedValue,
-                true)) {
-
-            if (typedValue.resourceId != 0) {
-                tertiaryColor = context.getResources().getColor(
-                        typedValue.resourceId);
-            } else {
-                tertiaryColor = typedValue.data;
-            }
-        }
+        int tertiaryColor = getTertiaryColor(context);
 
         Calendar start = Calendar.getInstance();
 
-        // Move to Monday of the current week.
         int day = start.get(Calendar.DAY_OF_WEEK);
         int difference = (day + 5) % 7;
 
@@ -238,7 +251,7 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                     && date.get(Calendar.DAY_OF_YEAR)
                     == today.get(Calendar.DAY_OF_YEAR);
 
-            // Today's date gets Material 3 tertiary background.
+            // Highlight today's date.
             dayView.setInt(
                     R.id.calendar_date,
                     "setBackgroundColor",
