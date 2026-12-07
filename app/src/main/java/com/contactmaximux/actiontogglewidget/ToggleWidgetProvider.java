@@ -118,7 +118,9 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             item.setImageViewResource(
                     R.id.toggle_icon, iconFor(key));
 
-            boolean enabled = isEnabled(context, key);
+            enabled
+                ? getSecondaryColor(context)
+                : Color.rgb(225, 225, 225)
 
             item.setInt(
                     R.id.toggle_icon,
@@ -160,7 +162,18 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
 
         manager.updateAppWidget(widgetId, root);
     }
+        private static int getSecondaryColor(Context context) {
+    TypedValue value = new TypedValue();
 
+    if (context.getTheme().resolveAttribute(
+            com.google.android.material.R.attr.colorSecondary,
+            value,
+            true)) {
+        return value.data;
+    }
+
+    return Color.rgb(76, 175, 80);
+}
     // Read colorTertiary from the app theme without
     // importing the Material Components library.
     private static int getTertiaryColor(Context context) {
@@ -203,7 +216,7 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                 R.layout.widget_calendar);
 
         int tertiaryColor = getTertiaryColor(context);
-
+        int secondaryColor = getSecondaryColor(context);
         Calendar start = Calendar.getInstance();
 
         int day = start.get(Calendar.DAY_OF_WEEK);
@@ -252,11 +265,15 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                     == today.get(Calendar.DAY_OF_YEAR);
 
             // Highlight today's date.
-            dayView.setInt(
-                    R.id.calendar_date,
-                    "setBackgroundColor",
-                    isToday ? tertiaryColor : Color.TRANSPARENT);
-
+        //     dayView.setInt(
+        //             R.id.calendar_date,
+        //             "setBackgroundColor",
+        //             isToday ? tertiaryColor : Color.TRANSPARENT);
+                dayView.setInt(
+                R.id.calendar_date,
+                "setBackgroundColor",
+                isToday ? secondaryColor : Color.TRANSPARENT
+                );
             int row = i < 7
                     ? R.id.calendar_row_one
                     : R.id.calendar_row_two;
