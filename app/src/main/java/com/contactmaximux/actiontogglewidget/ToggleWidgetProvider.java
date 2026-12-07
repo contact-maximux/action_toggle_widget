@@ -118,14 +118,14 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             item.setImageViewResource(
                     R.id.toggle_icon, iconFor(key));
 
-            enabled ? getSecondaryColor(context) : Color.rgb(225, 225, 225);
+            boolean enabled = isEnabled(context, key);
 
             item.setInt(
                     R.id.toggle_icon,
                     "setColorFilter",
                     enabled
-                            ? Color.rgb(76, 175, 80)
-                            : Color.rgb(225, 225, 225));
+                        ? getSecondaryColor(context)
+                        : Color.rgb(225, 225, 225)
 
             item.setInt(
                     R.id.toggle_icon,
