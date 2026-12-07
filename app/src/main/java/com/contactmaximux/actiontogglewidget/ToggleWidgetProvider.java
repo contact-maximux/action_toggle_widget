@@ -1,6 +1,8 @@
 
 package com.notepad.actiontoggle;
-
+import android.content.res.Resources;
+import android.os.Build;
+import android.util.TypedValue;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -120,13 +122,13 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
 
             boolean enabled = isEnabled(context, key);
 
-                item.setInt(
-                R.id.toggle_icon,
-                "setColorFilter",
-                enabled
-                        ? getSecondaryColor(context)
-                        : Color.rgb(225, 225, 225)
-        );
+            item.setInt(
+        R.id.toggle_icon,
+        "setColorFilter",
+        enabled
+                ? getMaterialYouColor(context)
+                : Color.rgb(225, 225, 225)
+);
             item.setInt(
                     R.id.toggle_icon,
                     "setMaxHeight", size);
@@ -163,10 +165,44 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         private static int getSecondaryColor(Context context) {
     TypedValue value = new TypedValue();
 
+    // Try Android system accent color
+    int attr = android.R.attr.colorAccent;
+
+    if (context.getTheme().resolveAttribute(attr, value, true)) {
+        return value.data;
+    }
+
+
+    return Color.rgb(76, 175, 80);
+}
+private static int getMaterialYouColor(Context context) {
+
+    // Material You dynamic colors require Android 12+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+
+        Resources systemResources = Resources.getSystem();
+
+        // Accent palette 2 = Material You secondary palette
+        int colorId = systemResources.getIdentifier(
+                "system_accent2_600",
+                "color",
+                "android"
+        );
+
+        if (colorId != 0) {
+            try {
+                return systemResources.getColor(colorId);
+            } catch (Resources.NotFoundException ignored) {
+                // Use fallback below
+            }
+        }
+    }
+
+    // Fallback to the app theme's accent color
+    TypedValue value = new TypedValue();
+
     if (context.getTheme().resolveAttribute(
-            com.google.android.material.R.attr.colorSecondary,
-            value,
-            true)) {
+            android.R.attr.colorAccent, value, true)) {
         return value.data;
     }
 
@@ -214,7 +250,7 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                 R.layout.widget_calendar);
 
         int tertiaryColor = getTertiaryColor(context);
-        int secondaryColor = getSecondaryColor(context);
+        int secondaryColor = getMaterialYouColor(context);
         Calendar start = Calendar.getInstance();
 
         int day = start.get(Calendar.DAY_OF_WEEK);
@@ -267,11 +303,14 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         //             R.id.calendar_date,
         //             "setBackgroundColor",
         //             isToday ? tertiaryColor : Color.TRANSPARENT);
-                dayView.setInt(
-                R.id.calendar_date,
-                "setBackgroundColor",
-                isToday ? secondaryColor : Color.TRANSPARENT
-                );
+                dayView.setTextColor(R.id.calendar_weekday, Color.WHITE);
+dayView.setTextColor(R.id.calendar_date, Color.WHITE);
+
+dayView.setInt(
+        R.id.calendar_date,
+        "setBackgroundColor",
+        isToday ? secondaryColor : Color.TRANSPARENT
+);
             int row = i < 7
                     ? R.id.calendar_row_one
                     : R.id.calendar_row_two;
