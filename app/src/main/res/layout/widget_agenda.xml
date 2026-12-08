@@ -1,11 +1,23 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/agenda_card"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:background="@drawable/widget_capsule_bg"
-    android:padding="10dp">
+    android:orientation="vertical" android:background="@drawable/widget_card_light"
+    android:paddingStart="14dp" android:paddingEnd="14dp"
+    android:paddingTop="12dp" android:paddingBottom="12dp">
     <TextView android:id="@+id/agenda_title" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="Agenda"
-        android:textStyle="bold" android:textSize="13sp" android:textColor="#FFF7F7F7"
-        android:paddingBottom="5dp" />
-    <LinearLayout android:id="@+id/agenda_items" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="AGENDA"
+        android:textStyle="bold" android:textSize="12sp" android:letterSpacing="0.08"
+        android:textColor="#FF777D85" android:paddingBottom="9dp" />
+    <TextView android:id="@+id/agenda_today_header" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="Today"
+        android:textStyle="bold" android:textSize="16sp" android:textColor="#FF292D32"
+        android:paddingTop="2dp" android:paddingBottom="5dp" />
+    <LinearLayout android:id="@+id/agenda_today_items" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" />
+    <TextView android:id="@+id/agenda_later_header" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="Later"
+        android:textStyle="bold" android:textSize="16sp" android:textColor="#FF292D32"
+        android:paddingTop="12dp" android:paddingBottom="5dp" android:visibility="gone" />
+    <LinearLayout android:id="@+id/agenda_later_items" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" />
 </LinearLayout>

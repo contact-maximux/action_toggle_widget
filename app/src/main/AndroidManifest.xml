@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
@@ -21,6 +22,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".ControlActivity" android:exported="false" android:theme="@style/ControlActivityTheme" />
+        <activity android:name=".GoogleTasksActionActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/ControlActivityTheme" />
         <receiver android:name=".AgendaActionReceiver" android:exported="false" />
         <receiver android:name=".AgendaRefreshReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>

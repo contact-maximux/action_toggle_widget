@@ -10,6 +10,11 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
+import com.google.android.gms.auth.api.identity.AuthorizationClient;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.Scope;
 import java.util.*;
 
 public class SettingsActivity extends Activity {
@@ -18,10 +23,21 @@ public class SettingsActivity extends Activity {
     private LinearLayout toggleOrderBox, sectionOrderBox, hiddenEventsBox;
     private int iconSize;
     private static final int CALENDAR_PERMISSION_REQUEST = 620;
+    private static final int GOOGLE_TASKS_AUTH_REQUEST = 621;
+    private AuthorizationClient googleAuthorizationClient;
+    private TextView googleTasksStatus;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         android.content.SharedPreferences prefs = prefs();
+        if (!prefs.getBoolean("things_theme_defaults_migrated", false)) {
+            android.content.SharedPreferences.Editor migration = prefs.edit();
+            if (prefs.getInt(ToggleWidgetProvider.AGENDA_FONT_COLOR, Color.WHITE) == Color.WHITE)
+                migration.putInt(ToggleWidgetProvider.AGENDA_FONT_COLOR, 0xFF292D32);
+            if (prefs.getInt(ToggleWidgetProvider.AGENDA_FONT_SIZE, 13) < 17)
+                migration.putInt(ToggleWidgetProvider.AGENDA_FONT_SIZE, 17);
+            migration.putBoolean("things_theme_defaults_migrated", true).apply();
+        }
         String saved = prefs.getString(ToggleWidgetProvider.ORDER, "brightness,flashlight,bluetooth,mobile_data,location");
         toggleOrder.addAll(Arrays.asList(saved.split(",")));
         for (String id : ToggleWidgetProvider.IDS) if (!toggleOrder.contains(id)) toggleOrder.add(id);
@@ -49,12 +65,14 @@ public class SettingsActivity extends Activity {
         sectionOrderBox = new LinearLayout(this); sectionOrderBox.setOrientation(LinearLayout.VERTICAL); root.addView(sectionOrderBox);
         renderOrder(sectionOrder, sectionOrderBox, new String[]{"Calendar", "Toggle controls", "Agenda"}, "section_order");
 
+        section(root, "Widget appearance · Things-inspired light style");
+        addCheck(root, "Make widget background completely transparent", ToggleWidgetProvider.TRANSPARENT_BACKGROUND, false);
         section(root, "Calendar appearance");
         addCheck(root, "Use illustrated background for each month", ToggleWidgetProvider.MONTHLY_BACKGROUND, false);
         addSeek(root, "Calendar image transparency", ToggleWidgetProvider.BACKGROUND_TRANSPARENCY, 100, 25, "%");
 
         section(root, "Agenda range and refresh");
-        addChoice(root, "Show events in next", new String[]{"Today only", "2 days", "3 days", "7 days", "14 days", "30 days"}, ToggleWidgetProvider.AGENDA_DAYS, new String[]{"1","2","3","7","14","30"}, "1");
+        addChoice(root, "Show events in next", new String[]{"Today only", "2 days", "3 days", "7 days", "14 days", "30 days"}, ToggleWidgetProvider.AGENDA_DAYS, new String[]{"1","2","3","7","14","30"}, "7");
         addChoice(root, "Refresh interval", new String[]{"Every 6 hours", "Every 12 hours", "Every 24 hours"}, ToggleWidgetProvider.REFRESH_HOURS, new String[]{"6","12","24"}, "6");
         section(root, "Section spacing");
         addSeek(root, "Calendar bottom margin", "margin_calendar", 20, 6, " dp");
@@ -63,15 +81,23 @@ public class SettingsActivity extends Activity {
         Button refresh = new Button(this); refresh.setText("Refresh widget now"); refresh.setOnClickListener(v -> ToggleWidgetProvider.updateAll(this)); root.addView(refresh);
         Button calendarPermission = new Button(this); calendarPermission.setText("Grant calendar access");
         calendarPermission.setOnClickListener(v -> requestCalendarPermission()); root.addView(calendarPermission);
-        TextView googleNote = text("Google Tasks connection will be configured in a later step. This build includes the agenda area and integration placeholder.", 12, 0xFF69757D, false); root.addView(googleNote);
+        section(root, "Google Tasks");
+        googleTasksStatus = text(GoogleTasksManager.isConnected(this)
+                ? "Google Tasks connected · cached tasks shown in the agenda"
+                : "Not connected · connect your Google account to load tasks", 13, 0xFF69757D, false);
+        root.addView(googleTasksStatus);
+        Button googleTasksButton = new Button(this);
+        googleTasksButton.setText("Connect / refresh Google Tasks");
+        googleTasksButton.setOnClickListener(v -> connectGoogleTasks());
+        root.addView(googleTasksButton, fullWidth());
 
         section(root, "Agenda item style");
         addChoice(root, "Marker shape", new String[]{"Circle", "Rounded rectangle", "Pie"}, ToggleWidgetProvider.MARKER_SHAPE, new String[]{"circle","rectangle","pie"}, "circle");
         addChoice(root, "Marker position", new String[]{"Before text", "After text"}, ToggleWidgetProvider.MARKER_POSITION, new String[]{"first","last"}, "first");
         addChoice(root, "Checkbox position", new String[]{"Before item name", "After item name", "Hidden"}, ToggleWidgetProvider.CHECK_POSITION, new String[]{"first","last","hidden"}, "first");
-        addSeekRange(root, "Agenda font size", ToggleWidgetProvider.AGENDA_FONT_SIZE, 10, 22, 13, " sp");
+        addSeekRange(root, "Agenda font size", ToggleWidgetProvider.AGENDA_FONT_SIZE, 14, 26, 17, " sp");
         addChoice(root, "Font face", new String[]{"Default", "Sans", "Serif", "Monospace"}, ToggleWidgetProvider.AGENDA_FONT_FACE, new String[]{"default","sans","serif","monospace"}, "default");
-        addColorChoice(root, "Font color", ToggleWidgetProvider.AGENDA_FONT_COLOR, Color.WHITE);
+        addColorChoice(root, "Font color", ToggleWidgetProvider.AGENDA_FONT_COLOR, 0xFF292D32);
         addCheck(root, "Text shadow", ToggleWidgetProvider.AGENDA_SHADOW, false);
         addSeek(root, "Line spacing", ToggleWidgetProvider.AGENDA_LINE_SPACING, 16, 2, " dp");
         addCheck(root, "Capitalize first letter of task/event", ToggleWidgetProvider.CAPITALIZE_ITEMS, true);
@@ -88,10 +114,60 @@ public class SettingsActivity extends Activity {
         section(root, "Hidden calendar events");
         hiddenEventsBox = new LinearLayout(this); hiddenEventsBox.setOrientation(LinearLayout.VERTICAL); root.addView(hiddenEventsBox); renderHiddenEvents();
 
-        TextView note = text("Android widgets have rendering and refresh limits. Calendar access is required to read events. Google Tasks sign-in and task completion will be connected after this UI build.", 12, 0xFF69757D, false);
+        TextView note = text("Android widgets have rendering and refresh limits. Calendar access is required for events. Google Tasks are cached for widget display; use Connect / refresh to sync and tap a task checkbox to complete it in Google Tasks.", 12, 0xFF69757D, false);
         note.setPadding(0, dp(16), 0, dp(10)); root.addView(note);
         Button done = new Button(this); done.setText("Done"); done.setOnClickListener(v -> finish()); root.addView(done);
         setContentView(scroll);
+    }
+
+    private void connectGoogleTasks() {
+        googleAuthorizationClient = Identity.getAuthorizationClient(this);
+        AuthorizationRequest request = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(new Scope(GoogleTasksManager.SCOPE)))
+                .build();
+        googleAuthorizationClient.authorize(request)
+                .addOnSuccessListener(this, this::handleGoogleAuthorization)
+                .addOnFailureListener(this, error -> Toast.makeText(this,
+                        "Google authorization failed: " + error.getMessage(), Toast.LENGTH_LONG).show());
+    }
+
+    private void handleGoogleAuthorization(AuthorizationResult result) {
+        if (result.hasResolution()) {
+            try {
+                startIntentSenderForResult(result.getPendingIntent().getIntentSender(),
+                        GOOGLE_TASKS_AUTH_REQUEST, null, 0, 0, 0);
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not open Google permission screen: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        String token = result.getAccessToken();
+        if (token == null || token.isEmpty()) {
+            Toast.makeText(this, "Google did not return an access token.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        googleTasksStatus.setText("Syncing Google Tasks…");
+        GoogleTasksManager.sync(this, token, (count, error) -> runOnUiThread(() -> {
+            if (error != null) {
+                googleTasksStatus.setText("Google Tasks sync failed: " + error.getMessage());
+                Toast.makeText(this, "Google Tasks sync failed", Toast.LENGTH_LONG).show();
+            } else {
+                googleTasksStatus.setText("Connected · " + count + " open tasks cached in Today and Later");
+                Toast.makeText(this, "Google Tasks synced: " + count + " open tasks", Toast.LENGTH_LONG).show();
+            }
+        }));
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == GOOGLE_TASKS_AUTH_REQUEST) {
+            if (resultCode != RESULT_OK || data == null || googleAuthorizationClient == null) {
+                Toast.makeText(this, "Google Tasks permission was cancelled.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try { handleGoogleAuthorization(googleAuthorizationClient.getAuthorizationResultFromIntent(data)); }
+            catch (Exception e) { Toast.makeText(this, "Google authorization failed: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+        }
     }
 
     private void requestCalendarPermission() {
@@ -113,8 +189,8 @@ public class SettingsActivity extends Activity {
     private void addRadio(LinearLayout root,String label,String[] labels,String key,String[] values,String def){addChoice(root,label,labels,key,values,def);}
     private void addColorChoice(LinearLayout root,String label,String key,int def){
         root.addView(text(label,14,0xFF30383D,true));
-        String[] labels={"White","Soft white","Mint","Blue","Amber"};
-        int[] colors={Color.WHITE,0xFFFFF5F5,0xFF66CDAA,0xFF6699CC,0xFFFFC107};
+        String[] labels={"Charcoal","Soft black","Blue","Slate","White"};
+        int[] colors={0xFF292D32,0xFF454B52,0xFF3478F6,0xFF737B85,Color.WHITE};
         Spinner sp=new Spinner(this);sp.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
         int current=prefs().getInt(key,def),idx=0;for(int i=0;i<colors.length;i++)if(colors[i]==current)idx=i;sp.setSelection(idx);
         sp.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?>p){}public void onItemSelected(android.widget.AdapterView<?>p,View v,int pos,long id){prefs().edit().putInt(key,colors[pos]).apply();ToggleWidgetProvider.updateAll(SettingsActivity.this);}});root.addView(sp);

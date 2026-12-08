@@ -1,7 +1,8 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calendar_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/widget_capsule_bg"
+    android:background="@drawable/widget_card_light"
     android:clipToOutline="true"
     android:padding="5dp">
     <ImageView
