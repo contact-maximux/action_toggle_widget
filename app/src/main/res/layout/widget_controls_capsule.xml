@@ -1,9 +1,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/controls_card"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="horizontal" android:gravity="center_vertical"
-    android:background="@drawable/widget_card_light" android:padding="3dp">
-    <LinearLayout android:id="@+id/widget_controls"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:gravity="center_vertical" android:orientation="horizontal" />
+    android:id="@+id/controls_card" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:gravity="center_vertical" android:background="@drawable/widget_card_light"
+    android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="4dp" android:paddingBottom="4dp">
+    <LinearLayout android:id="@+id/controls_divider_top" android:layout_width="match_parent" android:layout_height="1dp"
+        android:layout_marginBottom="4dp" android:background="#55FFFFFF" />
+    <LinearLayout android:id="@+id/widget_controls" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" />
+    <LinearLayout android:id="@+id/controls_divider_bottom" android:layout_width="match_parent" android:layout_height="1dp"
+        android:layout_marginTop="4dp" android:background="#55FFFFFF" />
 </LinearLayout>

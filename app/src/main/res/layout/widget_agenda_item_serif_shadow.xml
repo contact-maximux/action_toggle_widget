@@ -1,23 +1,24 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/agenda_item_root"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:minHeight="38dp" android:paddingTop="1dp" android:paddingBottom="1dp">
+    android:minHeight="46dp" android:paddingTop="1dp" android:paddingBottom="1dp">
     <TextView android:id="@+id/agenda_marker" android:layout_width="18dp"
         android:layout_height="wrap_content" android:gravity="center" android:text="●"
-        android:textSize="12sp" android:textColor="#FF3478F6" />
-    <TextView android:id="@+id/agenda_check" android:layout_width="26dp"
+        android:textSize="12sp" android:textColor="#FF3478F6"  android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+    <TextView android:id="@+id/agenda_check" android:layout_width="36dp"
         android:layout_height="wrap_content" android:gravity="center" android:text="○"
-        android:textSize="19sp" android:textColor="#EAEAEA" />
+        android:textSize="29sp" android:textColor="#FFFFFFFF"  android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
     <TextView android:id="@+id/agenda_text" android:layout_width="0dp"
         android:layout_height="wrap_content" android:layout_weight="1"
-        android:text="Agenda item" android:textSize="16sp" android:textColor="#FF292D32" android:fontFamily="serif" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+        android:text="Agenda item" android:textSize="24sp" android:textColor="#FFFFFFFF" android:fontFamily="serif" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
     <TextView android:id="@+id/agenda_marker_last" android:layout_width="18dp"
         android:layout_height="wrap_content" android:gravity="center" android:text="●"
-        android:textSize="12sp" android:textColor="#FF3478F6" android:visibility="gone" />
-    <TextView android:id="@+id/agenda_check_last" android:layout_width="26dp"
+        android:textSize="12sp" android:textColor="#FF3478F6" android:visibility="gone"  android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+    <TextView android:id="@+id/agenda_check_last" android:layout_width="36dp"
         android:layout_height="wrap_content" android:gravity="center" android:text="○"
-        android:textSize="19sp" android:textColor="#EAEAEA" android:visibility="gone" />
+        android:textSize="29sp" android:textColor="#FFFFFFFF" android:visibility="gone"  android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
     <TextView android:id="@+id/agenda_time" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:textSize="12sp"
-        android:textColor="#FF858B93" android:paddingStart="4dp" />
+        android:layout_height="wrap_content" android:textSize="14sp"
+        android:textColor="#FFFFFFFF" android:paddingStart="4dp"  android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
 </LinearLayout>

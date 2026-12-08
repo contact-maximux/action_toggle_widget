@@ -32,10 +32,9 @@ public class SettingsActivity extends Activity {
         android.content.SharedPreferences prefs = prefs();
         if (!prefs.getBoolean("things_theme_defaults_migrated", false)) {
             android.content.SharedPreferences.Editor migration = prefs.edit();
-            if (prefs.getInt(ToggleWidgetProvider.AGENDA_FONT_COLOR, Color.WHITE) == Color.WHITE)
-                migration.putInt(ToggleWidgetProvider.AGENDA_FONT_COLOR, 0xFF292D32);
-            if (prefs.getInt(ToggleWidgetProvider.AGENDA_FONT_SIZE, 13) < 17)
-                migration.putInt(ToggleWidgetProvider.AGENDA_FONT_SIZE, 17);
+            migration.putInt(ToggleWidgetProvider.AGENDA_FONT_COLOR, Color.WHITE);
+            if (prefs.getInt(ToggleWidgetProvider.AGENDA_FONT_SIZE, 13) < 22)
+                migration.putInt(ToggleWidgetProvider.AGENDA_FONT_SIZE, 24);
             migration.putBoolean("things_theme_defaults_migrated", true).apply();
         }
         String saved = prefs.getString(ToggleWidgetProvider.ORDER, "brightness,flashlight,bluetooth,mobile_data,location");
@@ -70,6 +69,18 @@ public class SettingsActivity extends Activity {
         section(root, "Calendar appearance");
         addCheck(root, "Use illustrated background for each month", ToggleWidgetProvider.MONTHLY_BACKGROUND, false);
         addSeek(root, "Calendar image transparency", ToggleWidgetProvider.BACKGROUND_TRANSPARENCY, 100, 25, "%");
+        addSeekRange(root, "Calendar date font size", ToggleWidgetProvider.CALENDAR_FONT_SIZE, 10, 23, 16, " sp");
+        addChoice(root, "Clock time format", new String[]{"12-hour (AM / PM)", "24-hour"}, ToggleWidgetProvider.CLOCK_TIME_FORMAT, new String[]{"12", "24"}, "12");
+        addChoice(root, "Clock font face", new String[]{"Default", "Sans", "Serif", "Monospace"}, ToggleWidgetProvider.CLOCK_FONT_FACE, new String[]{"default", "sans", "serif", "monospace"}, "default");
+        addSeekRange(root, "Clock hour font size", ToggleWidgetProvider.CLOCK_HOUR_SIZE, 10, 23, 23, " sp");
+        addSeekRange(root, "Clock minute font size", ToggleWidgetProvider.CLOCK_MINUTE_SIZE, 10, 23, 23, " sp");
+        addSeekRange(root, "Day name (line 1) font size", ToggleWidgetProvider.DAY_LINE_SIZE, 10, 23, 16, " sp");
+        addSeekRange(root, "Date (line 2) font size", ToggleWidgetProvider.DATE_LINE_SIZE, 10, 23, 18, " sp");
+        addSeekRange(root, "Clock column width", ToggleWidgetProvider.CLOCK_WIDTH, 60, 140, 92, " dp");
+        addSeek(root, "Clock area transparency", ToggleWidgetProvider.CLOCK_AREA_ALPHA, 100, 100, "%");
+        addSeek(root, "Day / date area transparency", ToggleWidgetProvider.DATE_AREA_ALPHA, 100, 100, "%");
+        addSeek(root, "Calendar grid area transparency", ToggleWidgetProvider.CALENDAR_AREA_ALPHA, 100, 100, "%");
+        TextView calendarLayoutNote = text("Two-column layout · vertical clock on the left, today and month above the calendar on the right", 12, 0xFF68747D, false); root.addView(calendarLayoutNote);
 
         section(root, "Agenda range and refresh");
         addChoice(root, "Show events in next", new String[]{"Today only", "2 days", "3 days", "7 days", "14 days", "30 days"}, ToggleWidgetProvider.AGENDA_DAYS, new String[]{"1","2","3","7","14","30"}, "7");
@@ -95,14 +106,24 @@ public class SettingsActivity extends Activity {
         addChoice(root, "Marker shape", new String[]{"Circle", "Rounded rectangle", "Pie"}, ToggleWidgetProvider.MARKER_SHAPE, new String[]{"circle","rectangle","pie"}, "circle");
         addChoice(root, "Marker position", new String[]{"Before text", "After text"}, ToggleWidgetProvider.MARKER_POSITION, new String[]{"first","last"}, "first");
         addChoice(root, "Checkbox position", new String[]{"Before item name", "After item name", "Hidden"}, ToggleWidgetProvider.CHECK_POSITION, new String[]{"first","last","hidden"}, "first");
-        addSeekRange(root, "Agenda font size", ToggleWidgetProvider.AGENDA_FONT_SIZE, 14, 26, 17, " sp");
+        addSeekRange(root, "Today task / event font size", ToggleWidgetProvider.AGENDA_FONT_SIZE, 10, 23, 18, " sp");
         addChoice(root, "Font face", new String[]{"Default", "Sans", "Serif", "Monospace"}, ToggleWidgetProvider.AGENDA_FONT_FACE, new String[]{"default","sans","serif","monospace"}, "default");
-        addColorChoice(root, "Font color", ToggleWidgetProvider.AGENDA_FONT_COLOR, 0xFF292D32);
-        addCheck(root, "Text shadow", ToggleWidgetProvider.AGENDA_SHADOW, false);
+        addColorChoice(root, "Today task / event font colour", ToggleWidgetProvider.AGENDA_FONT_COLOR, Color.WHITE);
+        addColorChoice(root, "Overdue task font colour", ToggleWidgetProvider.OVERDUE_FONT_COLOR, 0xFFFF5252);
+        section(root, "Later section style");
+        addSeekRange(root, "Later task / event font size", ToggleWidgetProvider.LATER_FONT_SIZE, 10, 23, 18, " sp");
+        addChoice(root, "Later section font face", new String[]{"Default", "Sans", "Serif", "Monospace"}, ToggleWidgetProvider.LATER_FONT_FACE, new String[]{"default","sans","serif","monospace"}, "default");
+        addColorChoice(root, "Later section font colour", ToggleWidgetProvider.LATER_FONT_COLOR, Color.WHITE);
+        addCheck(root, "Common text shadow (entire widget)", ToggleWidgetProvider.WIDGET_TEXT_SHADOW, false);
         addSeek(root, "Line spacing", ToggleWidgetProvider.AGENDA_LINE_SPACING, 16, 2, " dp");
         addCheck(root, "Capitalize first letter of task/event", ToggleWidgetProvider.CAPITALIZE_ITEMS, true);
+        addSeek(root, "Task / event box transparency", ToggleWidgetProvider.ITEM_BOX_ALPHA, 100, 100, "%");
+        addSeek(root, "Task / event box roundness", ToggleWidgetProvider.ITEM_BOX_ROUNDNESS, 4, 3, " / 4");
+        addCheck(root, "Strikethrough completed Google Tasks", ToggleWidgetProvider.STRIKE_CHECKED_ITEMS, true);
 
         section(root, "Toggle controls");
+        addColorChoice(root, "Toggle icon colour", ToggleWidgetProvider.TOGGLE_ICON_COLOR, Color.WHITE);
+        addCheck(root, "Show subtle divider lines above and below controls", ToggleWidgetProvider.TOGGLE_DIVIDERS, true);
         TextView sizeLabel = text("Icon size: " + iconSize + " dp", 14, 0xFF333333, false); root.addView(sizeLabel);
         SeekBar size = new SeekBar(this); size.setMax(28); size.setProgress(iconSize - 20); root.addView(size, fullWidth());
         size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -189,8 +210,8 @@ public class SettingsActivity extends Activity {
     private void addRadio(LinearLayout root,String label,String[] labels,String key,String[] values,String def){addChoice(root,label,labels,key,values,def);}
     private void addColorChoice(LinearLayout root,String label,String key,int def){
         root.addView(text(label,14,0xFF30383D,true));
-        String[] labels={"Charcoal","Soft black","Blue","Slate","White"};
-        int[] colors={0xFF292D32,0xFF454B52,0xFF3478F6,0xFF737B85,Color.WHITE};
+        String[] labels={"Charcoal","Soft black","Blue","Slate","White","Red","Orange","Green","Light grey"};
+        int[] colors={0xFF292D32,0xFF454B52,0xFF3478F6,0xFF737B85,Color.WHITE,0xFFFF5252,0xFFFF9800,0xFF69D391,0xFFCCCCCC};
         Spinner sp=new Spinner(this);sp.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
         int current=prefs().getInt(key,def),idx=0;for(int i=0;i<colors.length;i++)if(colors[i]==current)idx=i;sp.setSelection(idx);
         sp.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?>p){}public void onItemSelected(android.widget.AdapterView<?>p,View v,int pos,long id){prefs().edit().putInt(key,colors[pos]).apply();ToggleWidgetProvider.updateAll(SettingsActivity.this);}});root.addView(sp);

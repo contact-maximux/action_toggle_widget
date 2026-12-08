@@ -1,0 +1,10 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calendar_weekday"
+    android:layout_width="0dp"
+    android:layout_height="24dp"
+    android:layout_weight="1"
+    android:gravity="center"
+    android:text="MON"
+    android:textColor="#FFFFFFFF"
+    android:textSize="13sp"
+    android:textStyle="bold"  android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />

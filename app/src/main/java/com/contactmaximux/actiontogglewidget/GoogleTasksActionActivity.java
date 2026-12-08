@@ -26,6 +26,9 @@ public class GoogleTasksActionActivity extends Activity {
         listId = getIntent().getStringExtra(EXTRA_LIST_ID);
         taskId = getIntent().getStringExtra(EXTRA_TASK_ID);
         if (listId == null || taskId == null) { finish(); return; }
+        getSharedPreferences(ToggleWidgetProvider.PREFS, MODE_PRIVATE).edit()
+                .putString(ToggleWidgetProvider.PENDING_TASK_ID, listId + "|" + taskId).apply();
+        ToggleWidgetProvider.updateAll(this);
         authorizationClient = Identity.getAuthorizationClient(this);
         requestAuthorization();
     }
@@ -50,6 +53,9 @@ public class GoogleTasksActionActivity extends Activity {
         String token = result.getAccessToken();
         if (token == null || token.isEmpty()) { fail("Google did not return an access token."); return; }
         GoogleTasksManager.completeTask(this, token, listId, taskId, (count, error) -> runOnUiThread(() -> {
+            getSharedPreferences(ToggleWidgetProvider.PREFS, MODE_PRIVATE).edit()
+                    .remove(ToggleWidgetProvider.PENDING_TASK_ID).apply();
+            ToggleWidgetProvider.updateAll(this);
             if (error != null) Toast.makeText(this, "Could not complete task: " + error.getMessage(), Toast.LENGTH_LONG).show();
             else Toast.makeText(this, "Task completed", Toast.LENGTH_SHORT).show();
             finish();
@@ -65,6 +71,9 @@ public class GoogleTasksActionActivity extends Activity {
     }
 
     private void fail(String message) {
+        getSharedPreferences(ToggleWidgetProvider.PREFS, MODE_PRIVATE).edit()
+                .remove(ToggleWidgetProvider.PENDING_TASK_ID).apply();
+        ToggleWidgetProvider.updateAll(this);
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         finish();
     }

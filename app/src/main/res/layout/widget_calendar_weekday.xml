@@ -5,6 +5,6 @@
     android:layout_weight="1"
     android:gravity="center"
     android:text="MON"
-    android:textColor="#FF8A8F98"
-    android:textSize="11sp"
+    android:textColor="#FFFFFFFF"
+    android:textSize="13sp"
     android:textStyle="bold" />

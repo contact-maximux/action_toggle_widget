@@ -2,7 +2,7 @@
     android:id="@+id/agenda_card"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:background="@drawable/widget_card_light"
-    android:paddingStart="14dp" android:paddingEnd="14dp"
+    android:paddingStart="0dp" android:paddingEnd="0dp"
     android:paddingTop="12dp" android:paddingBottom="12dp">
     <TextView android:id="@+id/agenda_title" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:text="AGENDA"
@@ -10,14 +10,18 @@
         android:textColor="#FF777D85" android:paddingBottom="9dp" />
     <TextView android:id="@+id/agenda_today_header" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:text="Today"
-        android:textStyle="bold" android:textSize="16sp" android:textColor="#FF292D32"
+        android:textStyle="bold" android:textSize="19sp" android:textColor="#FFFFFFFF"
         android:paddingTop="2dp" android:paddingBottom="5dp" />
     <LinearLayout android:id="@+id/agenda_today_items" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" />
-    <TextView android:id="@+id/agenda_later_header" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="Later"
-        android:textStyle="bold" android:textSize="16sp" android:textColor="#FF292D32"
-        android:paddingTop="12dp" android:paddingBottom="5dp" android:visibility="gone" />
+    <LinearLayout android:id="@+id/agenda_later_header" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingTop="12dp" android:paddingBottom="5dp" android:visibility="gone">
+        <TextView android:id="@+id/agenda_later_header_default" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Later" android:textStyle="bold" android:textSize="18sp" android:textColor="#FFFFFFFF" android:fontFamily="sans" />
+        <TextView android:id="@+id/agenda_later_header_sans" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Later" android:textStyle="bold" android:textSize="18sp" android:textColor="#FFFFFFFF" android:fontFamily="sans-serif" android:visibility="gone" />
+        <TextView android:id="@+id/agenda_later_header_serif" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Later" android:textStyle="bold" android:textSize="18sp" android:textColor="#FFFFFFFF" android:fontFamily="serif" android:visibility="gone" />
+        <TextView android:id="@+id/agenda_later_header_monospace" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Later" android:textStyle="bold" android:textSize="18sp" android:textColor="#FFFFFFFF" android:fontFamily="monospace" android:visibility="gone" />
+    </LinearLayout>
     <LinearLayout android:id="@+id/agenda_later_items" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" />
 </LinearLayout>

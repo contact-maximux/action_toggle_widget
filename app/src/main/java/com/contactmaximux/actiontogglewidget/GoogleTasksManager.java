@@ -100,21 +100,21 @@ public final class GoogleTasksManager {
                     String nextTaskPage = null;
                     do {
                         String tasksUrl = "https://tasks.googleapis.com/tasks/v1/lists/" + enc(listId)
-                                + "/tasks?maxResults=100&showCompleted=false&showDeleted=false&showHidden=false"
+                                + "/tasks?maxResults=100&showCompleted=true&showDeleted=false&showHidden=false"
                                 + (nextTaskPage == null ? "" : "&pageToken=" + enc(nextTaskPage));
                         JSONObject page = new JSONObject(request("GET", tasksUrl, token, null));
                         JSONArray taskItems = page.optJSONArray("items");
                         if (taskItems != null) {
                             for (int j = 0; j < taskItems.length(); j++) {
                                 JSONObject task = taskItems.optJSONObject(j);
-                                if (task == null || task.optBoolean("deleted", false)
-                                        || "completed".equals(task.optString("status"))) continue;
+                                if (task == null || task.optBoolean("deleted", false)) continue;
                                 JSONObject saved = new JSONObject();
                                 saved.put("id", task.optString("id", ""));
                                 saved.put("listId", listId);
                                 saved.put("listTitle", listTitle);
                                 saved.put("title", task.optString("title", "Untitled task"));
                                 saved.put("due", task.optString("due", ""));
+                                saved.put("status", task.optString("status", "needsAction"));
                                 if (!saved.optString("id").isEmpty()) output.put(saved);
                             }
                         }
@@ -162,6 +162,20 @@ public final class GoogleTasksManager {
         return URLEncoder.encode(value, "UTF-8").replace("+", "%20");
     }
 
+    public static boolean isOverdue(String due) {
+        if (due == null || due.length() < 10) return false;
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        return due.substring(0, 10).compareTo(today) < 0;
+    }
+
+    public static String taskDueDateLabel(String due) {
+        if (due == null || due.length() < 10) return "";
+        try {
+            Date date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(due.substring(0, 10));
+            return new SimpleDateFormat("d MMM", Locale.getDefault()).format(date);
+        } catch (Exception ignored) { return due.substring(0, 10); }
+    }
+
     public static boolean isTodayOrOverdue(String due) {
         if (due == null || due.length() < 10) return false;
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -171,11 +185,18 @@ public final class GoogleTasksManager {
     public static boolean isWithinAgendaRange(String due, int days) {
         if (due == null || due.length() < 10) return true; // Undated tasks stay in Later.
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-        Calendar end = Calendar.getInstance();
-        end.add(Calendar.DAY_OF_YEAR, Math.max(1, days));
-        String lastDay = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(end.getTime());
+        // Match the calendar Instances query: [today at 00:00, today + days at 00:00).
+        // The end date is exclusive, so a 7-day range includes today through day 6.
+        Calendar endExclusive = Calendar.getInstance();
+        endExclusive.set(Calendar.HOUR_OF_DAY, 0);
+        endExclusive.set(Calendar.MINUTE, 0);
+        endExclusive.set(Calendar.SECOND, 0);
+        endExclusive.set(Calendar.MILLISECOND, 0);
+        endExclusive.add(Calendar.DAY_OF_YEAR, Math.max(1, days));
+        String endDayExclusive = new SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                .format(endExclusive.getTime());
         String day = due.substring(0, 10);
-        return day.compareTo(today) > 0 && day.compareTo(lastDay) <= 0;
+        return day.compareTo(today) > 0 && day.compareTo(endDayExclusive) < 0;
     }
 
     public static String taskWhenLabel(String due) {

@@ -13,6 +13,7 @@ import android.bluetooth.BluetoothManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.telephony.TelephonyManager;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import java.text.SimpleDateFormat;
@@ -44,6 +45,18 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     static final String MARKER_SHAPE = "marker_shape";
     static final String MARKER_POSITION = "marker_position";
     static final String AGENDA_FONT_SIZE = "agenda_font_size";
+    static final String CALENDAR_FONT_SIZE = "calendar_font_size";
+    static final String CLOCK_TIME_FORMAT = "clock_time_format";
+    static final String CLOCK_FONT_FACE = "clock_font_face";
+    static final String CLOCK_HOUR_SIZE = "clock_hour_size";
+    static final String CLOCK_MINUTE_SIZE = "clock_minute_size";
+    static final String CLOCK_WIDTH = "clock_width";
+    static final String DAY_LINE_SIZE = "day_line_size";
+    static final String DATE_LINE_SIZE = "date_line_size";
+    static final String CLOCK_AREA_ALPHA = "clock_area_alpha";
+    static final String DATE_AREA_ALPHA = "date_area_alpha";
+    static final String CALENDAR_AREA_ALPHA = "calendar_area_alpha";
+    static final String PENDING_TASK_ID = "pending_google_task_id";
     static final String AGENDA_FONT_COLOR = "agenda_font_color";
     static final String AGENDA_FONT_FACE = "agenda_font_face";
     static final String AGENDA_SHADOW = "agenda_shadow";
@@ -52,6 +65,16 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     static final String CHECK_POSITION = "check_position";
     static final String CALENDAR_EVENT_COLOR = "calendar_event_color";
     static final String TRANSPARENT_BACKGROUND = "transparent_background";
+    static final String TOGGLE_ICON_COLOR = "toggle_icon_color";
+    static final String ITEM_BOX_ALPHA = "item_box_alpha";
+    static final String ITEM_BOX_ROUNDNESS = "item_box_roundness";
+    static final String STRIKE_CHECKED_ITEMS = "strike_checked_items";
+    static final String TOGGLE_DIVIDERS = "toggle_dividers";
+    static final String LATER_FONT_SIZE = "later_font_size";
+    static final String LATER_FONT_FACE = "later_font_face";
+    static final String LATER_FONT_COLOR = "later_font_color";
+    static final String OVERDUE_FONT_COLOR = "overdue_font_color";
+    static final String WIDGET_TEXT_SHADOW = "widget_text_shadow";
 
     private static final int TODAY_COLOR = Color.rgb(255, 23, 68);
 
@@ -162,6 +185,9 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     private static RemoteViews buildControls(Context context, android.content.SharedPreferences prefs) {
         RemoteViews capsule = new RemoteViews(context.getPackageName(), R.layout.widget_controls_capsule);
         applyCardBackground(capsule, R.id.controls_card, prefs);
+        int dividerVisibility = prefs.getBoolean(TOGGLE_DIVIDERS, true) ? android.view.View.VISIBLE : android.view.View.GONE;
+        capsule.setViewVisibility(R.id.controls_divider_top, dividerVisibility);
+        capsule.setViewVisibility(R.id.controls_divider_bottom, dividerVisibility);
         List<String> order = readOrder(prefs.getString(ORDER, ""));
         int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 32)));
         for (int index = 0; index < order.size(); index++) {
@@ -169,7 +195,8 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             RemoteViews item = new RemoteViews(context.getPackageName(), R.layout.widget_toggle_item);
             item.setImageViewResource(R.id.toggle_icon, iconFor(key));
             boolean enabled = isEnabled(context, key);
-            item.setInt(R.id.toggle_icon, "setColorFilter", enabled ? Color.rgb(52,120,246) : Color.rgb(145,151,158));
+            int iconColor = prefs.getInt(TOGGLE_ICON_COLOR, Color.WHITE);
+            item.setInt(R.id.toggle_icon, "setColorFilter", iconColor);
             item.setInt(R.id.toggle_icon, "setMaxHeight", size);
             item.setInt(R.id.toggle_icon, "setMaxWidth", size);
             item.setContentDescription(R.id.toggle_icon, labelFor(key) + (enabled ? " on" : " off"));
@@ -184,7 +211,8 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     }
 
     private static RemoteViews buildAgenda(Context context, android.content.SharedPreferences prefs) {
-        RemoteViews agenda = new RemoteViews(context.getPackageName(), R.layout.widget_agenda);
+        boolean widgetShadow = prefs.getBoolean(WIDGET_TEXT_SHADOW, prefs.getBoolean(AGENDA_SHADOW, false));
+        RemoteViews agenda = new RemoteViews(context.getPackageName(), widgetShadow ? R.layout.widget_agenda_shadow : R.layout.widget_agenda);
         applyCardBackground(agenda, R.id.agenda_card, prefs);
         migrateAgendaThemeDefaults(prefs);
         int days = Math.max(1, Math.min(30, readIntPreference(prefs, AGENDA_DAYS, 7)));
@@ -207,14 +235,19 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             String listId = task.optString("listId", "");
             String title = task.optString("title", "Untitled task");
             String due = task.optString("due", "");
-            boolean isToday = GoogleTasksManager.isTodayOrOverdue(due);
-            String when = GoogleTasksManager.taskWhenLabel(due);
+            boolean completed = "completed".equals(task.optString("status", ""));
+            boolean isToday = due.isEmpty() || GoogleTasksManager.isTodayOrOverdue(due);
+            boolean pastDue = GoogleTasksManager.isOverdue(due);
+            boolean overdue = !completed && pastDue;
+            String taskType = completed ? "completed_task" : "task";
+            String when = pastDue ? GoogleTasksManager.taskDueDateLabel(due)
+                    : GoogleTasksManager.taskWhenLabel(due);
             if (isToday) {
-                addAgendaItem(context, agenda, R.id.agenda_today_items, "task", listId + "|" + taskId,
-                        title, when, 0xFF3478F6, prefs, todayCount++);
+                addAgendaItem(context, agenda, R.id.agenda_today_items, taskType, listId + "|" + taskId,
+                        title, when, 0xFFFFFFFF, prefs, todayCount++, overdue);
             } else if (days > 1 && GoogleTasksManager.isWithinAgendaRange(due, days)) {
-                addAgendaItem(context, agenda, R.id.agenda_later_items, "task", listId + "|" + taskId,
-                        title, when, 0xFF3478F6, prefs, laterCount++);
+                addAgendaItem(context, agenda, R.id.agenda_later_items, taskType, listId + "|" + taskId,
+                        title, when, 0xFFFFFFFF, prefs, laterCount++, false);
             }
         }
         if (Build.VERSION.SDK_INT >= 23 && context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
@@ -237,6 +270,9 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
                         if (eventId == null || hiddenIds.contains(eventId)) continue;
                         String title = cursor.getString(1);
                         long begin = cursor.getLong(2);
+                        // Apply the selected day range explicitly, even if the provider
+                        // returns an out-of-window instance at a boundary.
+                        if (begin < start.getTimeInMillis() || begin >= end.getTimeInMillis()) continue;
                         boolean allDay = cursor.getInt(3) != 0;
                         int color = cursor.isNull(4) ? 0xFF8A8F98 : cursor.getInt(4);
                         boolean isToday = begin < nextDay.getTimeInMillis();
@@ -268,7 +304,20 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             addAgendaItem(context, agenda, R.id.agenda_later_items, "info", "empty_later",
                     "Nothing planned later", "", 0xFF9AA0A6, prefs, laterCount++);
         }
+        agenda.setViewVisibility(R.id.agenda_title, android.view.View.GONE);
+        agenda.setViewVisibility(R.id.agenda_today_header, android.view.View.GONE);
         agenda.setViewVisibility(R.id.agenda_later_header, days > 1 ? android.view.View.VISIBLE : android.view.View.GONE);
+        int laterHeaderSize = Math.max(10, Math.min(23, prefs.getInt(LATER_FONT_SIZE, 18)));
+        int laterHeaderColor = prefs.getInt(LATER_FONT_COLOR, Color.WHITE);
+        String laterFace = prefs.getString(LATER_FONT_FACE, "default");
+        int[] laterHeaderIds = {R.id.agenda_later_header_default, R.id.agenda_later_header_sans,
+                R.id.agenda_later_header_serif, R.id.agenda_later_header_monospace};
+        String[] laterFaces = {"default", "sans", "serif", "monospace"};
+        for (int i = 0; i < laterHeaderIds.length; i++) {
+            agenda.setTextViewTextSize(laterHeaderIds[i], 2, laterHeaderSize);
+            agenda.setTextColor(laterHeaderIds[i], laterHeaderColor);
+            agenda.setViewVisibility(laterHeaderIds[i], laterFaces[i].equals(laterFace) ? android.view.View.VISIBLE : android.view.View.GONE);
+        }
         agenda.setViewVisibility(R.id.agenda_later_items, days > 1 ? android.view.View.VISIBLE : android.view.View.GONE);
         return agenda;
     }
@@ -281,12 +330,10 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     private static void migrateAgendaThemeDefaults(android.content.SharedPreferences prefs) {
         if (!prefs.getBoolean("things_theme_defaults_migrated", false)) {
             android.content.SharedPreferences.Editor editor = prefs.edit();
-            // White was the old built-in default; migrate it to the new readable light-theme text.
-            if (prefs.getInt(AGENDA_FONT_COLOR, Color.WHITE) == Color.WHITE) {
-                editor.putInt(AGENDA_FONT_COLOR, 0xFF292D32);
-            }
-            if (prefs.getInt(AGENDA_FONT_SIZE, 13) < 17) {
-                editor.putInt(AGENDA_FONT_SIZE, 17);
+            // Keep legacy preferences compatible; widget text is now consistently white.
+            editor.putInt(AGENDA_FONT_COLOR, Color.WHITE);
+            if (!prefs.contains(AGENDA_FONT_SIZE)) {
+                editor.putInt(AGENDA_FONT_SIZE, 18);
             }
             editor.putBoolean("things_theme_defaults_migrated", true).apply();
         }
@@ -295,45 +342,64 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     private static void addAgendaItem(Context context, RemoteViews agenda, int containerId, String type, String id,
                                       String title, String time, int color,
                                       android.content.SharedPreferences prefs, int index) {
-        String face = prefs.getString(AGENDA_FONT_FACE, "default");
-        boolean shadow = prefs.getBoolean(AGENDA_SHADOW, false);
+        addAgendaItem(context, agenda, containerId, type, id, title, time, color, prefs, index, false);
+    }
+
+    private static void addAgendaItem(Context context, RemoteViews agenda, int containerId, String type, String id,
+                                      String title, String time, int color,
+                                      android.content.SharedPreferences prefs, int index, boolean overdue) {
+        boolean isLater = containerId == R.id.agenda_later_items;
+        String face = prefs.getString(isLater ? LATER_FONT_FACE : AGENDA_FONT_FACE, "default");
+        boolean shadow = prefs.getBoolean(WIDGET_TEXT_SHADOW, prefs.getBoolean(AGENDA_SHADOW, false));
         int layout = agendaLayout(face, shadow);
         RemoteViews row = new RemoteViews(context.getPackageName(), layout);
+        int alpha = Math.max(0, Math.min(100, prefs.getInt(ITEM_BOX_ALPHA, 100)));
+        int radius = Math.max(0, Math.min(4, prefs.getInt(ITEM_BOX_ROUNDNESS, 3)));
+        int boxDrawable = itemBoxDrawable(alpha, radius);
+        row.setInt(R.id.agenda_item_root, "setBackgroundResource", boxDrawable);
         String display = title == null || title.trim().isEmpty() ? "Untitled event" : title;
         if (prefs.getBoolean(CAPITALIZE_ITEMS, true) && display.length() > 0)
             display = display.substring(0,1).toUpperCase(Locale.getDefault()) + display.substring(1);
         String markerShape = prefs.getString(MARKER_SHAPE, "circle");
         String markerGlyph = "pie".equals(markerShape) ? "◕" : "rectangle".equals(markerShape) ? "▰" : "●";
         boolean markerLast = "last".equals(prefs.getString(MARKER_POSITION, "first"));
-        if (markerLast) {
-            row.setViewVisibility(R.id.agenda_marker, android.view.View.GONE);
-            row.setTextViewText(R.id.agenda_marker_last, markerGlyph);
-            row.setTextColor(R.id.agenda_marker_last, color);
-            row.setViewVisibility(R.id.agenda_marker_last, android.view.View.VISIBLE);
-        } else {
-            row.setTextViewText(R.id.agenda_marker, markerGlyph);
-            row.setTextColor(R.id.agenda_marker, color);
-            row.setViewVisibility(R.id.agenda_marker_last, android.view.View.GONE);
-        }
+        // Event/task category markers are intentionally removed; they looked like blue bars.
+        row.setViewVisibility(R.id.agenda_marker, android.view.View.GONE);
+        row.setViewVisibility(R.id.agenda_marker_last, android.view.View.GONE);
         row.setTextViewText(R.id.agenda_text, display);
         row.setTextViewText(R.id.agenda_time, time);
         int spacing = Math.max(0, Math.min(16, prefs.getInt(AGENDA_LINE_SPACING, 2)));
         int spacingPx = Math.round(spacing * context.getResources().getDisplayMetrics().density);
         row.setViewPadding(R.id.agenda_text, 0, spacingPx, 0, spacingPx);
-        row.setTextViewTextSize(R.id.agenda_text, 0, Math.max(14, Math.min(26, prefs.getInt(AGENDA_FONT_SIZE, 17))));
-        int textColor = prefs.getInt(AGENDA_FONT_COLOR, 0xFF292D32);
-        row.setTextColor(R.id.agenda_text, textColor);
-        row.setTextColor(R.id.agenda_time, 0xFF858B93);
+        // RemoteViews unit 2 is SP. Unit 0 is PX and made the slider appear ineffective on high-density phones.
+        int itemSize = Math.max(10, Math.min(23, prefs.getInt(isLater ? LATER_FONT_SIZE : AGENDA_FONT_SIZE, 18)));
+        row.setTextViewTextSize(R.id.agenda_text, 2, itemSize);
+        int itemColor = prefs.getInt(isLater ? LATER_FONT_COLOR : AGENDA_FONT_COLOR, Color.WHITE);
+        if (overdue) itemColor = prefs.getInt(OVERDUE_FONT_COLOR, 0xFFFF5252);
+        row.setTextColor(R.id.agenda_text, itemColor);
+        if ("completed_task".equals(type) && prefs.getBoolean(STRIKE_CHECKED_ITEMS, true)) {
+            row.setInt(R.id.agenda_text, "setPaintFlags", 0x10);
+        }
+        row.setTextColor(R.id.agenda_time, Color.WHITE);
+        row.setTextViewTextSize(R.id.agenda_time, 2, 16);
         String checkPosition = prefs.getString(CHECK_POSITION, "first");
-        if (("event".equals(type) || "task".equals(type)) && "first".equals(checkPosition)) {
-            row.setTextViewText(R.id.agenda_check, "○");
-            row.setTextColor(R.id.agenda_check, "task".equals(type) ? 0xFF3478F6 : 0xFF9AA0A6);
+        String pendingTask = prefs.getString(PENDING_TASK_ID, "");
+        boolean isPendingTask = "task".equals(type) && id.equals(pendingTask);
+        String checkGlyph = "completed_task".equals(type) ? "✓" : (isPendingTask ? "●" : "○");
+        int checkColor = "completed_task".equals(type) ? 0xFF70D6A0
+                : (isPendingTask || overdue ? 0xFFFF1744 : Color.WHITE);
+        int checkSize = "completed_task".equals(type) ? 17 : (isPendingTask ? 13 : 18);
+        if (("event".equals(type) || "task".equals(type) || "completed_task".equals(type)) && "first".equals(checkPosition)) {
+            row.setTextViewText(R.id.agenda_check, checkGlyph);
+            row.setTextColor(R.id.agenda_check, checkColor);
+            row.setTextViewTextSize(R.id.agenda_check, 2, checkSize);
             row.setViewVisibility(R.id.agenda_check, android.view.View.VISIBLE);
             row.setViewVisibility(R.id.agenda_check_last, android.view.View.GONE);
-        } else if (("event".equals(type) || "task".equals(type)) && "last".equals(checkPosition)) {
+        } else if (("event".equals(type) || "task".equals(type) || "completed_task".equals(type)) && "last".equals(checkPosition)) {
             row.setViewVisibility(R.id.agenda_check, android.view.View.GONE);
-            row.setTextViewText(R.id.agenda_check_last, "○");
-            row.setTextColor(R.id.agenda_check_last, "task".equals(type) ? 0xFF3478F6 : 0xFF9AA0A6);
+            row.setTextViewText(R.id.agenda_check_last, checkGlyph);
+            row.setTextColor(R.id.agenda_check_last, checkColor);
+            row.setTextViewTextSize(R.id.agenda_check_last, 2, checkSize);
             row.setViewVisibility(R.id.agenda_check_last, android.view.View.VISIBLE);
         } else {
             row.setTextViewText(R.id.agenda_check, "");
@@ -382,9 +448,43 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             Context context,
             android.content.SharedPreferences prefs) {
 
+        boolean widgetShadow = prefs.getBoolean(WIDGET_TEXT_SHADOW, prefs.getBoolean(AGENDA_SHADOW, false));
         RemoteViews calendar = new RemoteViews(
-                context.getPackageName(), R.layout.widget_calendar);
+                context.getPackageName(), widgetShadow ? R.layout.widget_calendar_shadow : R.layout.widget_calendar);
         applyCardBackground(calendar, R.id.calendar_card, prefs);
+        Calendar displayNow = Calendar.getInstance();
+        boolean use24Hour = "24".equals(prefs.getString(CLOCK_TIME_FORMAT, "12"));
+        String hourText = new SimpleDateFormat(use24Hour ? "HH" : "hh", Locale.getDefault()).format(displayNow.getTime());
+        String minuteText = new SimpleDateFormat("mm", Locale.getDefault()).format(displayNow.getTime());
+        String ampmText = new SimpleDateFormat("a", Locale.getDefault()).format(displayNow.getTime()).toUpperCase(Locale.getDefault());
+        String clockFace = prefs.getString(CLOCK_FONT_FACE, "default");
+        String[] faces = {"default", "sans", "serif", "monospace"};
+        int hourSize = Math.max(10, Math.min(23, prefs.getInt(CLOCK_HOUR_SIZE, 23)));
+        int minuteSize = Math.max(10, Math.min(23, prefs.getInt(CLOCK_MINUTE_SIZE, 23)));
+        for (String face : faces) {
+            int visibility = face.equals(clockFace) ? android.view.View.VISIBLE : android.view.View.GONE;
+            int hourId = clockViewId(face, "hour");
+            int minuteId = clockViewId(face, "minute");
+            int ampmId = clockViewId(face, "ampm");
+            calendar.setViewVisibility(hourId, visibility);
+            calendar.setViewVisibility(minuteId, visibility);
+            calendar.setViewVisibility(ampmId, use24Hour ? android.view.View.GONE : visibility);
+            calendar.setTextViewText(hourId, hourText);
+            calendar.setTextViewText(minuteId, minuteText);
+            calendar.setTextViewText(ampmId, ampmText);
+            calendar.setTextViewTextSize(hourId, 2, hourSize);
+            calendar.setTextViewTextSize(minuteId, 2, minuteSize);
+        }
+        calendar.setTextViewText(R.id.calendar_today_date, new SimpleDateFormat("EEEE", Locale.getDefault()).format(displayNow.getTime()));
+        calendar.setTextViewText(R.id.calendar_month_title, new SimpleDateFormat("d MMMM", Locale.getDefault()).format(displayNow.getTime()));
+        calendar.setTextViewTextSize(R.id.calendar_today_date, 2, Math.max(10, Math.min(23, prefs.getInt(DAY_LINE_SIZE, 16))));
+        calendar.setTextViewTextSize(R.id.calendar_month_title, 2, Math.max(10, Math.min(23, prefs.getInt(DATE_LINE_SIZE, 18))));
+        if (Build.VERSION.SDK_INT >= 31) {
+            calendar.setViewLayoutWidth(R.id.calendar_clock_column, Math.max(60, Math.min(140, prefs.getInt(CLOCK_WIDTH, 92))), TypedValue.COMPLEX_UNIT_DIP);
+        }
+        calendar.setInt(R.id.calendar_clock_column, "setBackgroundResource", alphaPanelDrawable(100 - prefs.getInt(CLOCK_AREA_ALPHA, 100)));
+        calendar.setInt(R.id.calendar_date_header, "setBackgroundResource", alphaPanelDrawable(100 - prefs.getInt(DATE_AREA_ALPHA, 100)));
+        calendar.setInt(R.id.calendar_grid_area, "setBackgroundResource", alphaPanelDrawable(100 - prefs.getInt(CALENDAR_AREA_ALPHA, 100)));
 
         boolean useMonthlyBackground =
                 prefs.getBoolean(MONTHLY_BACKGROUND, false);
@@ -415,9 +515,11 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         for (String weekday : weekdays) {
             RemoteViews weekdayView = new RemoteViews(
                     context.getPackageName(),
-                    R.layout.widget_calendar_weekday);
+                    widgetShadow ? R.layout.widget_calendar_weekday_shadow : R.layout.widget_calendar_weekday);
             weekdayView.setTextViewText(R.id.calendar_weekday, weekday);
             weekdayView.setTextColor(R.id.calendar_weekday, Color.WHITE);
+            int calendarTextSize = Math.max(10, Math.min(23, prefs.getInt(CALENDAR_FONT_SIZE, 16)));
+            weekdayView.setTextViewTextSize(R.id.calendar_weekday, 2, Math.max(9, calendarTextSize - 3));
             calendar.addView(R.id.calendar_weekdays, weekdayView);
         }
 
@@ -439,12 +541,13 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
 
             RemoteViews dayView = new RemoteViews(
                     context.getPackageName(),
-                    R.layout.widget_calendar_days);
+                    widgetShadow ? R.layout.widget_calendar_days_shadow : R.layout.widget_calendar_days);
 
             dayView.setTextViewText(
                     R.id.calendar_date,
                     String.valueOf(date.get(Calendar.DAY_OF_MONTH)));
-            dayView.setTextColor(R.id.calendar_date, 0xFF343A40);
+            dayView.setTextColor(R.id.calendar_date, Color.WHITE);
+            dayView.setTextViewTextSize(R.id.calendar_date, 2, Math.max(10, Math.min(23, prefs.getInt(CALENDAR_FONT_SIZE, 16))));
 
             boolean isToday =
                     date.get(Calendar.YEAR) == today.get(Calendar.YEAR)
@@ -466,6 +569,43 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         }
 
         return calendar;
+    }
+
+
+    private static int clockViewId(String face, String part) {
+        if ("sans".equals(face)) return "hour".equals(part) ? R.id.clock_hour_sans : "minute".equals(part) ? R.id.clock_minute_sans : R.id.clock_ampm_sans;
+        if ("serif".equals(face)) return "hour".equals(part) ? R.id.clock_hour_serif : "minute".equals(part) ? R.id.clock_minute_serif : R.id.clock_ampm_serif;
+        if ("monospace".equals(face)) return "hour".equals(part) ? R.id.clock_hour_mono : "minute".equals(part) ? R.id.clock_minute_mono : R.id.clock_ampm_mono;
+        return "hour".equals(part) ? R.id.calendar_clock_hour : "minute".equals(part) ? R.id.calendar_clock_minute : R.id.calendar_clock_ampm;
+    }
+
+    private static int alphaPanelDrawable(int alphaPercent) {
+        int bucket = Math.max(0, Math.min(10, Math.round(alphaPercent / 10f)));
+        switch (bucket) {
+            case 0: return R.drawable.panel_alpha_00;
+            case 1: return R.drawable.panel_alpha_10;
+            case 2: return R.drawable.panel_alpha_20;
+            case 3: return R.drawable.panel_alpha_30;
+            case 4: return R.drawable.panel_alpha_40;
+            case 5: return R.drawable.panel_alpha_50;
+            case 6: return R.drawable.panel_alpha_60;
+            case 7: return R.drawable.panel_alpha_70;
+            case 8: return R.drawable.panel_alpha_80;
+            case 9: return R.drawable.panel_alpha_90;
+            default: return R.drawable.panel_alpha_100;
+        }
+    }
+
+    private static int itemBoxDrawable(int alpha, int radius) {
+        int a = alpha <= 9 ? 4 : alpha <= 29 ? 3 : alpha <= 49 ? 2 : alpha <= 74 ? 1 : 0;
+        int[][] ids = {
+            {R.drawable.item_box_a0_r0,R.drawable.item_box_a0_r1,R.drawable.item_box_a0_r2,R.drawable.item_box_a0_r3,R.drawable.item_box_a0_r4},
+            {R.drawable.item_box_a1_r0,R.drawable.item_box_a1_r1,R.drawable.item_box_a1_r2,R.drawable.item_box_a1_r3,R.drawable.item_box_a1_r4},
+            {R.drawable.item_box_a2_r0,R.drawable.item_box_a2_r1,R.drawable.item_box_a2_r2,R.drawable.item_box_a2_r3,R.drawable.item_box_a2_r4},
+            {R.drawable.item_box_a3_r0,R.drawable.item_box_a3_r1,R.drawable.item_box_a3_r2,R.drawable.item_box_a3_r3,R.drawable.item_box_a3_r4},
+            {R.drawable.item_box_a4_r0,R.drawable.item_box_a4_r1,R.drawable.item_box_a4_r2,R.drawable.item_box_a4_r3,R.drawable.item_box_a4_r4}
+        };
+        return ids[a][radius];
     }
 
     private static int monthlyBackgroundFor(int month) {
