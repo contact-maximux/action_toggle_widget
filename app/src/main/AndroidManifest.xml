@@ -19,15 +19,22 @@
             </intent-filter>
         </activity>
         <activity android:name=".ControlActivity" android:exported="false" android:theme="@style/ControlActivityTheme" />
-        <receiver android:name=".ToggleWidgetProvider" android:exported="true" android:label="Action toggles">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.notepad.actiontoggle.UPDATE" />
-<action android:name="android.intent.action.DATE_CHANGED" />
-<action android:name="android.intent.action.TIME_SET" />
-<action android:name="android.intent.action.TIMEZONE_CHANGED" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
-        </receiver>
+        <receiver
+    android:name=".ToggleWidgetProvider"
+    android:exported="true"
+    android:label="Action toggles">
+
+    <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="com.notepad.actiontoggle.UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+    </intent-filter>
+
+    <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/widget_info" />
+</receiver>
     </application>
 </manifest>

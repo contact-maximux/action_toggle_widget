@@ -53,17 +53,19 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     }
 
     @Override
-    public void onReceive(Context context, Intent intent) {
-        super.onReceive(context, intent);
+public void onReceive(Context context, Intent intent) {
+    super.onReceive(context, intent);
 
-        if (ACTION_UPDATE.equals(intent.getAction())
-                || Intent.ACTION_DATE_CHANGED.equals(intent.getAction())
-                || Intent.ACTION_TIME_CHANGED.equals(intent.getAction())
-                || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
+    String action = intent.getAction();
 
-            updateAll(context);
-        }
+    if (ACTION_UPDATE.equals(action)
+            || Intent.ACTION_DATE_CHANGED.equals(action)
+            || Intent.ACTION_TIME_CHANGED.equals(action)
+            || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+
+        updateAll(context);
     }
+}
 
     static void updateAll(Context context) {
 
