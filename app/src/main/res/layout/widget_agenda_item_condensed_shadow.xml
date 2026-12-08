@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/agenda_item_root"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:minHeight="0dp" android:paddingTop="0dp" android:paddingBottom="0dp">
+    <ImageView android:id="@+id/agenda_marker" android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center_vertical" android:contentDescription="@null" />
+    <ImageView android:id="@+id/agenda_check" android:layout_width="22dp" android:layout_height="22dp" android:padding="3dp" android:contentDescription="Complete or hide item" />
+    <ImageView android:id="@+id/agenda_overdue_bell" android:layout_width="22dp" android:layout_height="22dp" android:padding="2dp" android:visibility="gone" android:contentDescription="Overdue task" />
+    <TextView android:id="@+id/agenda_text" android:ellipsize="end" android:layout_width="0dp"
+        android:layout_height="wrap_content" android:layout_weight="1"
+        android:text="Agenda item" android:includeFontPadding="false" android:textSize="24sp" android:textColor="#FFFFFFFF" android:fontFamily="sans-serif-condensed" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+    <ImageView android:id="@+id/agenda_text_custom" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1" android:adjustViewBounds="false" android:scaleType="fitCenter" android:visibility="gone" android:contentDescription="@null" />
+    <ImageView android:id="@+id/agenda_marker_last" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:visibility="gone" />
+    <ImageView android:id="@+id/agenda_check_last" android:layout_width="22dp" android:layout_height="22dp" android:padding="3dp" android:visibility="gone" android:contentDescription="Complete or hide item" />
+    <ImageView android:id="@+id/agenda_overdue_bell_last" android:layout_width="22dp" android:layout_height="22dp" android:padding="2dp" android:visibility="gone" android:contentDescription="Overdue task" />
+    <TextView android:id="@+id/agenda_time" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="14sp"
+        android:textColor="#FFFFFFFF" android:paddingStart="0dp"  android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+    <ImageView android:id="@+id/agenda_time_shadow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" android:contentDescription="@null" />
+</LinearLayout>

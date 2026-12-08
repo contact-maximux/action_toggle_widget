@@ -17,6 +17,8 @@ import java.util.Collections;
 public class GoogleTasksActionActivity extends Activity {
     public static final String EXTRA_LIST_ID = "google_task_list_id";
     public static final String EXTRA_TASK_ID = "google_task_id";
+    public static final String EXTRA_TITLE = "action_title";
+    public static final String EXTRA_TIME = "action_time";
     private static final int REQUEST_AUTHORIZATION = 7312;
     private AuthorizationClient authorizationClient;
     private String listId, taskId;
@@ -26,6 +28,25 @@ public class GoogleTasksActionActivity extends Activity {
         listId = getIntent().getStringExtra(EXTRA_LIST_ID);
         taskId = getIntent().getStringExtra(EXTRA_TASK_ID);
         if (listId == null || taskId == null) { finish(); return; }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Mark task as done?")
+                .setMessage(actionDetails())
+                .setPositiveButton("Done", (d, w) -> beginCompletion())
+                .setNegativeButton("Keep Pending", (d, w) -> finish())
+                .setOnCancelListener(d -> finish())
+                .show();
+    }
+
+
+    private String actionDetails() {
+        String title = getIntent().getStringExtra(EXTRA_TITLE);
+        String time = getIntent().getStringExtra(EXTRA_TIME);
+        String detail = title == null || title.trim().isEmpty() ? "Untitled task" : title;
+        if (time != null && !time.trim().isEmpty()) detail += "\n" + time;
+        return detail;
+    }
+
+    private void beginCompletion() {
         getSharedPreferences(ToggleWidgetProvider.PREFS, MODE_PRIVATE).edit()
                 .putString(ToggleWidgetProvider.PENDING_TASK_ID, listId + "|" + taskId).apply();
         ToggleWidgetProvider.updateAll(this);

@@ -1,0 +1,10 @@
+V9 – Agenda item design and compact defaults
+
+- Agenda rows now show a large filled colour circle: calendar events use the calendar's actual colour; Google Tasks use a stable per-list palette colour because the Google Tasks API does not expose list colour metadata.
+- Checkbox remains independently positionable before/after the title or hidden.
+- Colour circle is independently positionable before/after the title.
+- Overdue tasks show a red notification bell, independently positionable before/after the title. The overdue due-date label remains visible when date display is enabled.
+- Added a 0–8dp vertical text padding setting; default is 0. Removed the fixed 32dp minimum row height and disabled font padding to reduce wasted vertical space.
+- Section spacing controls now default to 0dp and a zero value inserts a zero-height spacer.
+- Defaults: agenda range 2 days, calendar date 12sp, event/task title 13sp, clock 23sp, day 14sp, date 13sp.
+- Existing non-default user selections are generally retained; a one-time migration changes known previous stock defaults to the new defaults.

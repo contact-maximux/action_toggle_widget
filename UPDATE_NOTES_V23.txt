@@ -1,0 +1,13 @@
+V23 updates
+
+- Clock weekday now uses the full localized day name (EEEE).
+- Clock date now uses a two-digit day and full localized month (dd MMMM), e.g. 09 December.
+- Reduced visual spacing between hour and minute using a narrow no-break space; no colon is shown.
+- Added a separate setting for calendar weekday-label font size.
+- Added font-face choices: Work Sans Light, Work Sans Regular, Gobold Blocky (system equivalent), and Roboto Condensed Light, alongside existing Roboto Condensed Regular.
+- Added separate configurable toggle highlight colour for enabled controls; disabled controls retain their normal icon colour.
+- Added no-preview / transparent-window settings to reduce the visible activity flash when a toggle is pressed.
+
+Font note: Work Sans and Gobold Blocky font binaries could not be fetched in this offline build environment. The new choices use close Android system typeface equivalents; exact font files can be loaded with the existing Choose .TTF / .OTF font file setting.
+
+Validation: all XML resources parsed. Gradle build and device behavior have not been verified here.

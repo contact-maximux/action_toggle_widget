@@ -1,0 +1,18 @@
+V15 DEFAULTS UPDATE
+
+Applied once on the first launch of Widget Settings (also for existing installs):
+- Agenda item text: 16sp Roboto Condensed, white, for Today and Later sections
+- Later section heading: 24sp
+- Transparent widget background
+- Calendar date text: 13sp
+- Agenda range: 2 days
+- Google Tasks limit: 5
+- Calendar events limit: 5
+- Filled colour circle hidden by default; retained size setting defaults to 24dp
+- Task/event vertical text padding: 4dp
+- Completed Google Tasks hidden
+- Common widget text shadow disabled, including legacy agenda shadow preference
+
+The one-time migration refreshes the widget after applying defaults. Other text settings are left unchanged. Later heading renderer now supports the 24sp setting (up to 28sp).
+
+Build verification: not completed because Gradle 9.6.0 distribution could not be downloaded in the environment (services.gradle.org unavailable).

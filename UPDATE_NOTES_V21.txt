@@ -1,0 +1,8 @@
+V21 - Clock spacing and format
+
+- Set weekday/date vertical spacing to zero (no bottom padding on weekday).
+- Reassigned the existing summary gap setting to horizontal spacing after the clock.
+- Applied the horizontal spacing to both normal TextViews and custom-font image renderings.
+- Removed the colon from 12-hour and 24-hour clock formats (e.g. 8 30 PM / 20 30).
+- Updated the Settings label to clarify that the gap is between the clock and day/date column.
+- Preserved font sizes, font faces, includeFontPadding settings, and existing no-padding clock layout.

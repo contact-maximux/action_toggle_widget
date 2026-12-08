@@ -1,0 +1,7 @@
+V22 - Preserve agenda icon dimensions when text shadow is enabled
+
+- Fixed renderIconShadow() to return a bitmap with the exact same pixel dimensions as the configured icon size.
+- Removed the padded bitmap that Android ImageView was scaling down to fit the fixed marker/bell bounds.
+- Filled event/task circles, checkbox/check icons, and overdue bells now retain their configured size and fixed layout footprint with shadow enabled or disabled.
+- Shadow is drawn within the existing icon bounds so it cannot force row spacing or icon scaling changes.
+- No settings defaults changed.

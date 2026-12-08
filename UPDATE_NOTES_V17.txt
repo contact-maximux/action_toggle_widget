@@ -1,0 +1,6 @@
+V17 - Calendar artwork with transparent widget
+
+- Monthly illustrated calendar backgrounds now render whenever the monthly background option is enabled, even when the overall widget/card background is transparent.
+- Calendar image transparency remains controlled independently by the existing "Calendar image transparency" setting.
+- Enabled monthly illustrated backgrounds by default for first-time users and existing installs that have never explicitly set this preference. Existing explicit on/off choices are preserved.
+- The overall transparent widget setting continues to control card surfaces; it no longer suppresses the calendar background image.

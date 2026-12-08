@@ -1,0 +1,9 @@
+V16 – Shadow row sizing and top inset fix
+
+- Bounded the agenda text bitmap ImageViews and disabled adjustViewBounds so a wide rendered text bitmap cannot inflate an agenda row vertically.
+- Set a controlled bitmap text height based on the selected text size and capped shadow blur/spread contribution.
+- Kept shadow rendering driven by the common shadow toggle, strength, blur and spread preferences.
+- Removed the 4dp runtime top inset applied to calendar_content.
+- Removed explicit top padding from calendar, agenda and controls section layouts, and removed the controls top margin.
+- XML resource validation: all 90 XML files parsed successfully.
+- Gradle/device build and runtime behavior have not been verified in this environment.

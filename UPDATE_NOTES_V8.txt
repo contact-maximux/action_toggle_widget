@@ -1,0 +1,11 @@
+V8 update
+
+- Added independent Later heading font size, built-in font face, and colour controls.
+- Replaced the two-column clock/date area with a single horizontal time · weekday · date row above the two-row calendar.
+- Added summary-row font size, built-in font face, colour, and spacing controls.
+- Reduced agenda item minimum height and default vertical line spacing to reduce wasted height.
+- Settings section headings now have distinct shaded backgrounds for clearer grouping.
+- Added Android document picker support for .TTF and .OTF custom fonts. The selected font is persisted and rendered as bitmaps for agenda task/event titles, Later heading, and the time/day/date summary row.
+- Reset to built-in font option included.
+
+Validation: all XML resources parsed and all Java R.id references resolve to declared layout IDs. Gradle assembleDebug could not be run because Gradle 9.6 distribution download failed with UnknownHostException for services.gradle.org.

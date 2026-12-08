@@ -1,0 +1,7 @@
+Version 13 changes
+- Removed the top refresh icon and its 30dp top bar, eliminating the reserved top space.
+- Tapping the calendar card now starts the same refresh flow (calendar refresh + Google Tasks sync when connected).
+- Replaced task/event overflow counts with the neutral label "more..." because the omitted items may be tasks, calendar events, or both.
+- Moved the "more..." indicator directly below Today's items so it remains visible in the Today section, including when Later is hidden.
+- When the clock/day/date summary line is hidden, its entire summary container is set to GONE and the calendar content's top and bottom padding are removed.
+- No swipe gesture or status-bar interaction is implemented by the widget. A downward swipe that opens notifications is handled by the home-screen launcher/system gesture settings.

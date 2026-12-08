@@ -1,0 +1,9 @@
+Version 10 changes
+
+- Added independent maximum counts for Google Tasks and calendar events (Unlimited, 3, 5, 10, 15, or 20 each).
+- Added a 12–36 dp filled colour-circle size control in Agenda item style.
+- Replaced the overdue emoji bell with a small outline bell vector icon.
+- Replaced text checkbox/check glyphs with minimal vector outline, checkmark, and pending-dot icons.
+- Hardened SettingsActivity's section-order preference parsing and rendering so unknown/stale stored values cannot crash the screen while indexing the section labels.
+
+Validation: all resource XML files parse successfully. A complete Gradle build and on-device SettingsActivity launch still need to be verified in Android Studio/device; no runtime crash log was supplied, so the Settings screen fix is defensive and the exact original crash cause is not yet confirmed.

@@ -1,0 +1,18 @@
+V20 changes
+===========
+
+1. Removed Android TextView font-metric padding from the clock time, weekday,
+   date, weekday labels, and calendar date numbers in both shadow and normal
+   calendar layouts. This trims the unwanted blank space without changing SP
+   font sizes.
+2. Added a rounded clipping outline directly to the monthly illustration
+   ImageView, so the illustration has rounded top and bottom corners even
+   though it occupies only the calendar grid area.
+3. Corrected Google Tasks section assignment: tasks without a due date now go
+   into Later (matching the existing GoogleTasksManager range helper intent),
+   rather than being incorrectly treated as Today.
+4. Applied the configured maximum task count separately to Today and Later.
+   Tasks shown in Today no longer consume the Later section's task allowance.
+
+Validation: all Android XML resource files parse successfully. Gradle build and
+on-device widget behavior have not been verified in this environment.

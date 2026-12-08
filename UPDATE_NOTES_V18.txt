@@ -1,0 +1,17 @@
+V18 changes
+
+1. Fixed the tiny-text problem when text shadow is enabled:
+   - Standard agenda, clock summary, weekday, and calendar-date labels remain native TextViews at their configured SP sizes.
+   - Shadow-enabled layouts use native TextView shadow styling instead of replacing text with width-constrained bitmaps that were being scaled down.
+   - Agenda time and Later/more labels also remain native text.
+   - Icon shadows remain bitmap-rendered.
+
+2. Monthly illustrated background is now placed inside the calendar grid area only. It no longer appears behind the clock/day/date summary.
+   - Existing monthly-artwork enable/disable and transparency preferences are retained.
+
+3. Clock summary arrangement is now vertical: time first, weekday second, date third.
+   - Removed top padding from the summary rows; clock begins flush at the top of its area.
+
+4. Preserved the existing V17 settings and preference migration.
+
+Validation: all Android XML resource files parsed successfully. Gradle build/device installation were not verified in this environment.

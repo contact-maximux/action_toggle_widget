@@ -1,0 +1,9 @@
+Version 11 changes
+- Added a top-right refresh control. Calendar re-renders immediately; when Google Tasks is connected, the refresh flow requests a fresh authorization token and synchronizes tasks securely without persisting access tokens.
+- Added a setting to hide the entire clock/day/date summary line.
+- Expanded clock font size to 10–72sp.
+- Settings section headers now have clearer shaded rounded backgrounds.
+- Overdue tasks show a bell in place of the checkbox, at the checkbox's configured position; tapping the bell still opens the task-completion flow. If checkbox position is Hidden, the overdue bell is hidden too.
+- Filled circle, checkbox and bell use the same configured dimensions and padding.
+- Added counts for unfinished tasks and unhidden calendar events omitted by the separate display limits.
+- Added global shadow strength, blur and spread controls. Shadow rendering is applied to calendar summary/date/weekday text and agenda item text/time/later heading when the common shadow switch is enabled.

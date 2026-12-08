@@ -21,7 +21,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ControlActivity" android:exported="false" android:theme="@style/ControlActivityTheme" />
+        <activity android:name=".ControlActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/ControlActivityTheme" />
+        <activity android:name=".WidgetRefreshActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/ControlActivityTheme" />
+        <activity android:name=".AgendaConfirmationActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/ControlActivityTheme" />
         <activity android:name=".GoogleTasksActionActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/ControlActivityTheme" />
         <receiver android:name=".AgendaActionReceiver" android:exported="false" />
         <receiver android:name=".AgendaRefreshReceiver" android:exported="false">

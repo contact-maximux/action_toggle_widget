@@ -1,0 +1,5 @@
+V19 changes
+- Clock summary is now a two-column row: time on the left; weekday and date stacked vertically on the right.
+- Removed padding from the clock summary row and its child columns.
+- The configurable summary gap now separates weekday and date only; it no longer adds artificial padding below the time.
+- Preserved existing text/image IDs and font selection, including custom font rendering and shadow/non-shadow layouts.

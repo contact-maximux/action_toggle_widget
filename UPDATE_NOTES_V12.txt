@@ -1,0 +1,12 @@
+V12 changes
+
+- Added a setting to hide the filled calendar/task-list colour circle.
+- Increased filled colour circle size range from 12–36dp to 12–64dp.
+- Added confirmation dialogs before completing Google Tasks or hiding calendar events. Dialogs show item title and available date/time, with Done and Keep Pending actions. Keep Pending cancels without changing the item or calling the Tasks API.
+- Added 6dp spacing after a leading checkbox or overdue bell.
+- Shadow blur and spread controls now use decimal 0.1dp increments. Common widget shadow now also renders behind agenda marker, checkbox, and bell icons.
+- Hiding the clock/day/date summary line also removes its top spacing.
+- Custom fonts are copied to persistent app files storage after selection, reducing reliance on temporary content URI access.
+- Added Roboto Condensed as a built-in font option for summary, agenda items, and later heading.
+
+Build note: Gradle assembleDebug could not be run in this environment because the Gradle 9.6.0 distribution is not cached and services.gradle.org is unreachable. XML resources were parsed successfully; please build in Android Studio and share any compiler output if it reports an issue.

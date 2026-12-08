@@ -1,0 +1,3 @@
+V14 changes
+- Fixed Hide clock/day/date line so it hides only the summary rows, not their parent container. The parent also contains the calendar grid, so the calendar remains visible.
+- Kept the existing transparent refresh activity flow. It performs the refresh without rendering an app screen; Android may still briefly expose the system status bar while the transparent activity is active or while Google authorization is presented. No new maximize/minimize or status-bar gesture behavior was added.
