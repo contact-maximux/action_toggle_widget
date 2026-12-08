@@ -34,6 +34,23 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
     static final String DISPLAY_MODE = "display_mode";
     static final String MONTHLY_BACKGROUND = "monthly_background";
     static final String BACKGROUND_TRANSPARENCY = "background_transparency";
+    static final String SHOW_CALENDAR = "show_calendar";
+    static final String SHOW_CONTROLS = "show_controls";
+    static final String SHOW_AGENDA = "show_agenda";
+    static final String SECTION_ORDER = "section_order";
+    static final String AGENDA_DAYS = "agenda_days";
+    static final String REFRESH_HOURS = "refresh_hours";
+    static final String HIDDEN_EVENTS = "hidden_events";
+    static final String MARKER_SHAPE = "marker_shape";
+    static final String MARKER_POSITION = "marker_position";
+    static final String AGENDA_FONT_SIZE = "agenda_font_size";
+    static final String AGENDA_FONT_COLOR = "agenda_font_color";
+    static final String AGENDA_FONT_FACE = "agenda_font_face";
+    static final String AGENDA_SHADOW = "agenda_shadow";
+    static final String AGENDA_LINE_SPACING = "agenda_line_spacing";
+    static final String CAPITALIZE_ITEMS = "capitalize_items";
+    static final String CHECK_POSITION = "check_position";
+    static final String CALENDAR_EVENT_COLOR = "calendar_event_color";
 
     private static final int TODAY_COLOR = Color.rgb(255, 23, 68);
 
@@ -42,8 +59,30 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
             "mobile_data", "location"
     };
 
+    @Override public void onEnabled(Context context) { scheduleRefresh(context); }
+    @Override public void onDisabled(Context context) { cancelRefresh(context); }
+
+    static void scheduleRefresh(Context context) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int hours = readIntPreference(prefs, REFRESH_HOURS, 6);
+        long interval = Math.max(1, Math.min(24, hours)) * 60L * 60L * 1000L;
+        android.app.AlarmManager alarm = (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        Intent intent = new Intent(context, AgendaRefreshReceiver.class);
+        PendingIntent pi = PendingIntent.getBroadcast(context, 8801, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (alarm != null) alarm.setInexactRepeating(android.app.AlarmManager.ELAPSED_REALTIME,
+                android.os.SystemClock.elapsedRealtime() + interval, interval, pi);
+    }
+    static void cancelRefresh(Context context) {
+        android.app.AlarmManager alarm = (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = PendingIntent.getBroadcast(context, 8801,
+                new Intent(context, AgendaRefreshReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (alarm != null) alarm.cancel(pi);
+    }
+
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        scheduleRefresh(context);
         for (int id : ids) {
             updateWidget(context, manager, id);
         }
@@ -74,79 +113,202 @@ public class ToggleWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    static void updateWidget(Context context,
-                             AppWidgetManager manager,
-                             int widgetId) {
+    static void updateWidget(Context context, AppWidgetManager manager, int widgetId) {
+        RemoteViews root = new RemoteViews(context.getPackageName(), R.layout.widget);
+        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        root.removeAllViews(R.id.widget_sections);
 
-        RemoteViews root = new RemoteViews(
-                context.getPackageName(), R.layout.widget);
-
-        android.content.SharedPreferences prefs =
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-
-        root.removeAllViews(R.id.widget_calendar_top);
-        root.removeAllViews(R.id.widget_calendar_bottom);
-        root.removeAllViews(R.id.widget_controls);
-
-        String displayMode = prefs.getString(DISPLAY_MODE, "both");
-        boolean showCalendar = !"actions".equals(displayMode);
-        boolean showActions = !"calendar".equals(displayMode);
-
-        if (showCalendar) {
-            RemoteViews calendar = buildCalendar(context, prefs);
-            String position = prefs.getString(CALENDAR_POSITION, "above");
-
-            if ("below".equals(position) && showActions) {
-                root.addView(R.id.widget_calendar_bottom, calendar);
-            } else {
-                root.addView(R.id.widget_calendar_top, calendar);
+        boolean showCalendar = prefs.getBoolean(SHOW_CALENDAR,
+                !"actions".equals(prefs.getString(DISPLAY_MODE, "both")));
+        boolean showControls = prefs.getBoolean(SHOW_CONTROLS,
+                !"calendar".equals(prefs.getString(DISPLAY_MODE, "both")));
+        boolean showAgenda = prefs.getBoolean(SHOW_AGENDA, true);
+        String order = prefs.getString(SECTION_ORDER, "calendar,controls,agenda");
+        for (String section : order.split(",")) {
+            if ("calendar".equals(section) && showCalendar) {
+                root.addView(R.id.widget_sections, buildCalendar(context, prefs));
+                addSpacer(root, context, prefs.getInt("margin_calendar", 6));
+            } else if ("controls".equals(section) && showControls) {
+                root.addView(R.id.widget_sections, buildControls(context, prefs));
+                addSpacer(root, context, prefs.getInt("margin_controls", 6));
+            } else if ("agenda".equals(section) && showAgenda) {
+                root.addView(R.id.widget_sections, buildAgenda(context, prefs));
+                addSpacer(root, context, prefs.getInt("margin_agenda", 6));
             }
         }
-
-        if (showActions) {
-            List<String> order = readOrder(prefs.getString(ORDER, ""));
-
-            int size = Math.max(20,
-                    Math.min(48, prefs.getInt(SIZE, 32)));
-
-            for (int index = 0; index < order.size(); index++) {
-                String key = order.get(index);
-
-                RemoteViews item = new RemoteViews(
-                        context.getPackageName(),
-                        R.layout.widget_toggle_item);
-
-                item.setImageViewResource(R.id.toggle_icon, iconFor(key));
-
-                boolean enabled = isEnabled(context, key);
-                item.setInt(
-                        R.id.toggle_icon,
-                        "setColorFilter",
-                        enabled ? Color.rgb(76, 175, 80)
-                                : Color.rgb(225, 225, 225));
-
-                item.setInt(R.id.toggle_icon, "setMaxHeight", size);
-                item.setInt(R.id.toggle_icon, "setMaxWidth", size);
-                item.setContentDescription(
-                        R.id.toggle_icon,
-                        labelFor(key) + (enabled ? " on" : " off"));
-
-                Intent click = new Intent(context, ControlActivity.class);
-                click.putExtra(ControlActivity.EXTRA_CONTROL, key);
-
-                PendingIntent pending = PendingIntent.getActivity(
-                        context,
-                        100 + index,
-                        click,
-                        PendingIntent.FLAG_UPDATE_CURRENT
-                                | PendingIntent.FLAG_IMMUTABLE);
-
-                item.setOnClickPendingIntent(R.id.toggle_icon, pending);
-                root.addView(R.id.widget_controls, item);
-            }
-        }
-
         manager.updateAppWidget(widgetId, root);
+    }
+
+    private static void addSpacer(RemoteViews root, Context context, int height) {
+        int h = Math.max(0, Math.min(20, (height / 2) * 2));
+        int layout;
+        switch (h) {
+            case 0: layout = R.layout.widget_spacer_0; break;
+            case 2: layout = R.layout.widget_spacer_2; break;
+            case 4: layout = R.layout.widget_spacer_4; break;
+            case 6: layout = R.layout.widget_spacer_6; break;
+            case 8: layout = R.layout.widget_spacer_8; break;
+            case 10: layout = R.layout.widget_spacer_10; break;
+            case 12: layout = R.layout.widget_spacer_12; break;
+            case 14: layout = R.layout.widget_spacer_14; break;
+            case 16: layout = R.layout.widget_spacer_16; break;
+            case 18: layout = R.layout.widget_spacer_18; break;
+            default: layout = R.layout.widget_spacer_20; break;
+        }
+        root.addView(R.id.widget_sections, new RemoteViews(context.getPackageName(), layout));
+    }
+
+    private static RemoteViews buildControls(Context context, android.content.SharedPreferences prefs) {
+        RemoteViews capsule = new RemoteViews(context.getPackageName(), R.layout.widget_controls_capsule);
+        List<String> order = readOrder(prefs.getString(ORDER, ""));
+        int size = Math.max(20, Math.min(48, prefs.getInt(SIZE, 32)));
+        for (int index = 0; index < order.size(); index++) {
+            String key = order.get(index);
+            RemoteViews item = new RemoteViews(context.getPackageName(), R.layout.widget_toggle_item);
+            item.setImageViewResource(R.id.toggle_icon, iconFor(key));
+            boolean enabled = isEnabled(context, key);
+            item.setInt(R.id.toggle_icon, "setColorFilter", enabled ? Color.rgb(76,175,80) : Color.rgb(225,225,225));
+            item.setInt(R.id.toggle_icon, "setMaxHeight", size);
+            item.setInt(R.id.toggle_icon, "setMaxWidth", size);
+            item.setContentDescription(R.id.toggle_icon, labelFor(key) + (enabled ? " on" : " off"));
+            Intent click = new Intent(context, ControlActivity.class);
+            click.putExtra(ControlActivity.EXTRA_CONTROL, key);
+            PendingIntent pending = PendingIntent.getActivity(context, 100 + index, click,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            item.setOnClickPendingIntent(R.id.toggle_icon, pending);
+            capsule.addView(R.id.widget_controls, item);
+        }
+        return capsule;
+    }
+
+    private static RemoteViews buildAgenda(Context context, android.content.SharedPreferences prefs) {
+        RemoteViews agenda = new RemoteViews(context.getPackageName(), R.layout.widget_agenda);
+        int days = Math.max(1, Math.min(30, readIntPreference(prefs, AGENDA_DAYS, 1)));
+        Calendar start = Calendar.getInstance();
+        start.set(Calendar.HOUR_OF_DAY, 0); start.set(Calendar.MINUTE, 0);
+        start.set(Calendar.SECOND, 0); start.set(Calendar.MILLISECOND, 0);
+        Calendar end = (Calendar) start.clone(); end.add(Calendar.DAY_OF_YEAR, days);
+        String hidden = prefs.getString(HIDDEN_EVENTS, "");
+        java.util.Set<String> hiddenIds = new java.util.HashSet<>(java.util.Arrays.asList(hidden.split(",")));
+        int count = 0;
+        if (Build.VERSION.SDK_INT >= 23 && context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            android.database.Cursor cursor = null;
+            try {
+                android.net.Uri.Builder builder = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
+                builder.appendPath(Long.toString(start.getTimeInMillis()));
+                builder.appendPath(Long.toString(end.getTimeInMillis()));
+                cursor = context.getContentResolver().query(builder.build(),
+                        new String[]{android.provider.CalendarContract.Instances.EVENT_ID,
+                                android.provider.CalendarContract.Instances.TITLE,
+                                android.provider.CalendarContract.Instances.BEGIN,
+                                android.provider.CalendarContract.Instances.ALL_DAY,
+                                android.provider.CalendarContract.Instances.CALENDAR_COLOR},
+                        null, null, android.provider.CalendarContract.Instances.BEGIN + " ASC");
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        String eventId = cursor.getString(0);
+                        if (eventId == null || hiddenIds.contains(eventId)) continue;
+                        String title = cursor.getString(1);
+                        long begin = cursor.getLong(2);
+                        boolean allDay = cursor.getInt(3) != 0;
+                        int color = cursor.isNull(4) ? 0xFF80CBC4 : cursor.getInt(4);
+                        String time;
+                        if (allDay) {
+                            time = days > 1
+                                    ? new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(new java.util.Date(begin)) + " · All day"
+                                    : "All day";
+                        } else {
+                            String timePattern = days > 1 ? "EEE · h:mm a" : "h:mm a";
+                            time = new java.text.SimpleDateFormat(timePattern, Locale.getDefault()).format(new java.util.Date(begin));
+                        }
+                        addAgendaItem(context, agenda, "event", eventId, title, time, color, prefs, count++);
+                    }
+                }
+            } catch (Exception ignored) { } finally { if (cursor != null) cursor.close(); }
+        } else {
+            addAgendaItem(context, agenda, "info", "calendar_permission", "Allow calendar access in settings to show events", "", 0xFF80CBC4, prefs, count++);
+        }
+
+        if (count == 0 && Build.VERSION.SDK_INT >= 23 && context.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            addAgendaItem(context, agenda, "info", "empty", "No calendar events in this period", "", 0xFF80CBC4, prefs, count++);
+        }
+        // Google Tasks API authorization is intentionally deferred until the user completes Google setup.
+        addAgendaItem(context, agenda, "info", "google_tasks_setup", "Google Tasks: connect your Google account in a later setup step", "", 0xFFFFCA80, prefs, count++);
+        return agenda;
+    }
+
+    private static void addAgendaItem(Context context, RemoteViews agenda, String type, String id,
+                                      String title, String time, int color,
+                                      android.content.SharedPreferences prefs, int index) {
+        String face = prefs.getString(AGENDA_FONT_FACE, "default");
+        boolean shadow = prefs.getBoolean(AGENDA_SHADOW, false);
+        int layout = agendaLayout(face, shadow);
+        RemoteViews row = new RemoteViews(context.getPackageName(), layout);
+        String display = title == null || title.trim().isEmpty() ? "Untitled event" : title;
+        if (prefs.getBoolean(CAPITALIZE_ITEMS, true) && display.length() > 0)
+            display = display.substring(0,1).toUpperCase(Locale.getDefault()) + display.substring(1);
+        String markerShape = prefs.getString(MARKER_SHAPE, "circle");
+        String markerGlyph = "pie".equals(markerShape) ? "◕" : "rectangle".equals(markerShape) ? "▰" : "●";
+        boolean markerLast = "last".equals(prefs.getString(MARKER_POSITION, "first"));
+        if (markerLast) {
+            row.setViewVisibility(R.id.agenda_marker, android.view.View.GONE);
+            row.setTextViewText(R.id.agenda_marker_last, markerGlyph);
+            row.setTextColor(R.id.agenda_marker_last, color);
+            row.setViewVisibility(R.id.agenda_marker_last, android.view.View.VISIBLE);
+        } else {
+            row.setTextViewText(R.id.agenda_marker, markerGlyph);
+            row.setTextColor(R.id.agenda_marker, color);
+            row.setViewVisibility(R.id.agenda_marker_last, android.view.View.GONE);
+        }
+        row.setTextViewText(R.id.agenda_text, display);
+        row.setTextViewText(R.id.agenda_time, time);
+        int spacing = Math.max(0, Math.min(16, prefs.getInt(AGENDA_LINE_SPACING, 2)));
+        int spacingPx = Math.round(spacing * context.getResources().getDisplayMetrics().density);
+        row.setViewPadding(R.id.agenda_text, 0, spacingPx, 0, spacingPx);
+        row.setTextViewTextSize(R.id.agenda_text, 0, Math.max(10, Math.min(22, prefs.getInt(AGENDA_FONT_SIZE, 13))));
+        int textColor = prefs.getInt(AGENDA_FONT_COLOR, Color.WHITE);
+        row.setTextColor(R.id.agenda_text, textColor);
+        row.setTextColor(R.id.agenda_time, textColor);
+        String checkPosition = prefs.getString(CHECK_POSITION, "first");
+        if ("event".equals(type) && "first".equals(checkPosition)) {
+            row.setTextViewText(R.id.agenda_check, "○");
+            row.setViewVisibility(R.id.agenda_check_last, android.view.View.GONE);
+        } else if ("event".equals(type) && "last".equals(checkPosition)) {
+            row.setViewVisibility(R.id.agenda_check, android.view.View.GONE);
+            row.setTextViewText(R.id.agenda_check_last, "○");
+            row.setViewVisibility(R.id.agenda_check_last, android.view.View.VISIBLE);
+        } else {
+            row.setTextViewText(R.id.agenda_check, "");
+            row.setViewVisibility(R.id.agenda_check, android.view.View.GONE);
+            row.setViewVisibility(R.id.agenda_check_last, android.view.View.GONE);
+        }
+        if ("event".equals(type)) {
+            Intent hide = new Intent(context, AgendaActionReceiver.class);
+            hide.setAction(AgendaActionReceiver.ACTION_HIDE_EVENT);
+            hide.putExtra("event_id", id);
+            PendingIntent pi = PendingIntent.getBroadcast(context, 7000 + id.hashCode(), hide,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            if ("first".equals(checkPosition)) row.setOnClickPendingIntent(R.id.agenda_check, pi);
+            else if ("last".equals(checkPosition)) row.setOnClickPendingIntent(R.id.agenda_check_last, pi);
+        }
+        agenda.addView(R.id.agenda_items, row);
+    }
+
+    private static int readIntPreference(android.content.SharedPreferences prefs, String key, int fallback) {
+        try { return prefs.getInt(key, fallback); }
+        catch (ClassCastException ignored) {
+            try { return Integer.parseInt(prefs.getString(key, String.valueOf(fallback))); }
+            catch (Exception ignoredAgain) { return fallback; }
+        }
+    }
+
+    private static int agendaLayout(String face, boolean shadow) {
+        if ("sans".equals(face)) return shadow ? R.layout.widget_agenda_item_sans_shadow : R.layout.widget_agenda_item_sans;
+        if ("serif".equals(face)) return shadow ? R.layout.widget_agenda_item_serif_shadow : R.layout.widget_agenda_item_serif;
+        if ("monospace".equals(face)) return shadow ? R.layout.widget_agenda_item_monospace_shadow : R.layout.widget_agenda_item_monospace;
+        return shadow ? R.layout.widget_agenda_item_default_shadow : R.layout.widget_agenda_item_default;
     }
 
     private static RemoteViews buildCalendar(

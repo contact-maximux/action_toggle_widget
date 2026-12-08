@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:minHeight="30dp" android:paddingTop="1dp" android:paddingBottom="1dp">
+    <TextView android:id="@+id/agenda_marker" android:layout_width="18dp"
+        android:layout_height="wrap_content" android:gravity="center" android:text="●"
+        android:textSize="12sp" android:textColor="#80CBC4" />
+    <TextView android:id="@+id/agenda_check" android:layout_width="26dp"
+        android:layout_height="wrap_content" android:gravity="center" android:text="○"
+        android:textSize="19sp" android:textColor="#EAEAEA" />
+    <TextView android:id="@+id/agenda_text" android:layout_width="0dp"
+        android:layout_height="wrap_content" android:layout_weight="1"
+        android:text="Agenda item" android:textSize="13sp" android:textColor="#FFF7F7F7" android:fontFamily="serif" />
+    <TextView android:id="@+id/agenda_marker_last" android:layout_width="18dp"
+        android:layout_height="wrap_content" android:gravity="center" android:text="●"
+        android:textSize="12sp" android:textColor="#80CBC4" android:visibility="gone" />
+    <TextView android:id="@+id/agenda_check_last" android:layout_width="26dp"
+        android:layout_height="wrap_content" android:gravity="center" android:text="○"
+        android:textSize="19sp" android:textColor="#EAEAEA" android:visibility="gone" />
+    <TextView android:id="@+id/agenda_time" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:textSize="10sp"
+        android:textColor="#FFCFD8DC" android:paddingStart="4dp" />
+</LinearLayout>

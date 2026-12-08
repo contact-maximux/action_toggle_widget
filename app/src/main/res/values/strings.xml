@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Action Toggle Widget</string>
-    <string name="widget_description">A calendar with configurable quick action controls.</string>
+    <string name="widget_description">A rounded calendar, quick controls and daily agenda widget.</string>
 </resources>

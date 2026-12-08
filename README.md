@@ -1,13 +1,29 @@
 # Action Toggle Widget
 
-A minimal Android home-screen widget with a transparent background and a single row of controls for automatic brightness, flashlight, Bluetooth, mobile data, and location.
+A configurable Android home-screen widget with three independently configurable rounded sections: a two-row calendar, the existing five quick controls, and an agenda capsule for calendar events and Google Tasks.
+
+## Implemented in this source package
+
+- Preserves the existing five controls, their order and icon-size settings.
+- Rounded translucent calendar, controls, and agenda capsules.
+- Calendar-only, controls-only, agenda-only, any two sections, or all sections; each section can be reordered.
+- Existing monthly illustrated calendar backgrounds and image transparency control.
+- Reads calendar events across the selected date range (including all-day and timed events) after the user grants calendar permission.
+- An event can be hidden from the widget using its circular control and restored from Settings.
+- Agenda appearance controls for marker shape and position, checkbox position, font face, font size, font color, text shadow, line spacing, capitalization, and per-section bottom spacing.
+- Scheduled refresh every 6, 12, or 24 hours, plus date/time change refresh and manual refresh.
+- Refresh schedule is restored after device reboot.
+
+## Google Tasks setup is a follow-up step
+
+The agenda capsule currently includes a Google Tasks connection placeholder. Google sign-in, Tasks API authorization, task retrieval, task completion, and carry-forward indicators are not active yet; these require Google Cloud OAuth/API configuration and will be connected after the account setup step. Calendar event display and hide/restore work independently of Google Tasks.
 
 ## Build
 
-Open this project in Android Studio (or run it with Gradle) and build the `app` module. The project uses Android Gradle Plugin 8.7.3, compile SDK 35, and supports Android 6.0 (API 23) and newer.
+Open the project in Android Studio or run `gradle assembleDebug` with Android SDK Platform 35 installed. The repository's GitHub Actions workflow installs Gradle 8.9 and Android SDK 35, generates a Gradle wrapper, builds the debug APK, and uploads it as an artifact.
 
-Add **Action toggles** from the Android home-screen widget picker. Launch **Action Toggle Widget** to set the icon size (20–48 dp) and reorder icons with the up/down controls.
+The project uses Android Gradle Plugin 8.7.3, compile SDK 35, min SDK 23, and target SDK 35.
 
-## Android platform limitations
+## Permissions and platform limits
 
-Android restricts ordinary apps from changing some system controls directly. Automatic brightness asks the user to grant the app “Modify system settings” access. Flashlight asks for camera permission. Bluetooth can be switched directly only on older Android versions; Android 13 and newer open Bluetooth settings. Mobile data opens Android's internet connectivity panel, and location opens location settings, where the user can change the setting.
+Calendar events require the Android Calendar permission, requested from the app's Settings screen. Existing controls retain their prior behavior. Android restricts third-party apps from directly changing some connectivity and system settings, so those controls may open Android settings panels instead.

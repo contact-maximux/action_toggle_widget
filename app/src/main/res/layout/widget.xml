@@ -1,29 +1,13 @@
-
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/transparent"
     android:orientation="vertical"
-    android:padding="0dp">
-
+    android:padding="0dp"
+    android:background="@android:color/transparent">
     <LinearLayout
-        android:id="@+id/widget_calendar_top"
+        android:id="@+id/widget_sections"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" />
-
-    <LinearLayout
-        android:id="@+id/widget_controls"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal" />
-
-    <LinearLayout
-        android:id="@+id/widget_calendar_bottom"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical" />
-
 </LinearLayout>
